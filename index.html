@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PDFと音楽の融合</title>
+  <title>PDFと音楽の融合（ver2）</title>
   <!-- Tailwind CSS の読み込み -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans JP -->
@@ -83,14 +83,13 @@
       <!-- アプリタイトルと状態バッジ -->
       <div class="flex items-center gap-2 min-w-0">
         <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 shadow-sm">
-          <!-- アイコン SVG -->
           <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
           </svg>
         </div>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">PDFと音楽の融合</h1>
-          <p class="text-[11px] text-slate-400 truncate">試作版・ローカル完結（架空データ内蔵）</p>
+          <p class="text-[11px] text-slate-400 truncate">ver2 • 自動保存・途中再開・バックアップ対応</p>
         </div>
       </div>
 
@@ -120,7 +119,7 @@
           <span id="quickAutoPlayLabel">自動OFF</span>
         </button>
 
-        <!-- 設定ボタン（仕様書の「音楽や画像の設定を設定ボタンで切り替えが可能」に対応） -->
+        <!-- 設定ボタン -->
         <button id="openSettingsBtn" type="button"
           class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow transition flex items-center gap-1.5">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -147,6 +146,26 @@
   </div>
 
   <!-- =====================================================================
+       2.5 PDF取り込み進捗バー（取り込み実行中のみ常時視認可能）
+       ===================================================================== -->
+  <div id="pdfImportProgressContainer" class="w-full max-w-6xl mx-auto px-3 pt-2 hidden">
+    <div class="rounded-xl p-3 bg-indigo-950/90 border border-indigo-500/70 shadow-lg space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-400 animate-ping shrink-0"></span>
+          <span id="pdfImportStatusLabel" class="text-xs sm:text-sm font-bold text-indigo-100 truncate">
+            30ページ中0ページ保存済み
+          </span>
+        </div>
+        <span id="pdfImportFileNameLabel" class="text-[11px] text-indigo-300 truncate max-w-[220px]"></span>
+      </div>
+      <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+        <div id="pdfImportProgressBar" class="h-full bg-indigo-400 transition-all duration-150" style="width: 0%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
        3. メインビューア（PDF・画像の1枚表示 / 見開き表示エリア）
        ===================================================================== -->
   <main class="flex-1 w-full max-w-6xl mx-auto px-2 sm:px-4 py-2 sm:py-3 flex flex-col justify-center min-h-0">
@@ -158,6 +177,35 @@
     <!-- スライド表示フレーム -->
     <div id="viewerStage" class="relative flex-1 w-full min-h-[300px] sm:min-h-[420px] bg-slate-900/70 border border-slate-800 rounded-2xl p-2 sm:p-4 flex flex-col items-center justify-center overflow-hidden">
       
+      <!-- 未完了のPDF取り込みがある場合の「取り込みを再開」オーバーレイ（トップ画面中央） -->
+      <div id="resumeImportOverlay" class="hidden absolute inset-0 z-20 bg-slate-950/88 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-slate-900 border border-indigo-500/70 rounded-2xl p-5 text-center shadow-2xl space-y-3">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-600/25 border border-indigo-400/50 text-2xl">
+            📥
+          </div>
+          <div class="space-y-1">
+            <h2 class="text-base sm:text-lg font-bold text-white">未完了のPDF取り込みがあります</h2>
+            <p id="resumeImportDetailText" class="text-xs text-slate-300 leading-relaxed">
+              ファイル名: sample.pdf（30ページ中12ページ保存済み）
+            </p>
+            <p class="text-[11px] text-indigo-300">
+              PDFを選び直さずに、次のページから自動で保存を再開できます。
+            </p>
+          </div>
+          <div class="pt-1 flex flex-col sm:flex-row items-center justify-center gap-2">
+            <button id="resumeImportBtn" type="button"
+              class="w-full sm:w-auto px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-sm font-bold shadow-lg transition flex items-center justify-center gap-2">
+              <span>▶</span>
+              <span>取り込みを再開</span>
+            </button>
+            <button id="discardResumeImportBtn" type="button"
+              class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition">
+              再開データを破棄
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- 全画面（スライド自動ON）中のフローティング操作バー -->
       <div id="fullscreenOverlayControls" class="hidden fixed top-3 right-3 z-50 flex items-center gap-2 bg-slate-900/80 hover:bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-full px-3 py-1.5 shadow-xl transition-opacity">
         <span id="fullscreenPageBadge" class="text-[11px] font-medium text-slate-300 px-1">1 / 6</span>
@@ -221,10 +269,10 @@
 
       <div class="text-center min-w-0 px-1">
         <div id="slidePageIndicator" class="text-xs sm:text-sm font-semibold text-slate-100 truncate">
-          1 / 6 ページ
+          読み込み中...
         </div>
         <div id="slideTitleIndicator" class="text-[11px] text-slate-400 truncate">
-          読み込み中...
+          データを確認しています
         </div>
       </div>
 
@@ -275,7 +323,7 @@
           </p>
         </div>
 
-        <!-- シャッフル（AI補助）クイックボタン -->
+        <!-- シャッフルクイックボタン -->
         <button id="quickShuffleBtn" type="button"
           class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs border border-slate-700 shrink-0 transition"
           title="ランダム再生のON/OFF切り替え">
@@ -327,7 +375,7 @@
         </button>
         <button type="button" data-tab="tab-storage"
           class="settings-tab-btn px-3 py-2 rounded-t-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
-          💾 アプリ内保存
+          💾 アプリ内保存・バックアップ
         </button>
         <button type="button" data-tab="tab-readme"
           class="settings-tab-btn px-3 py-2 rounded-t-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
@@ -347,7 +395,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-semibold text-slate-100 text-xs sm:text-sm">1. フォルダ管理と表示するデータの選択</h3>
-                <p class="text-[11px] text-slate-400">フォルダごとに整理し、チェックを入れた画像・PDFだけをスライドに表示します</p>
+                <p class="text-[11px] text-slate-400">PDFは1ページずつ自動保存され、途中で中断しても後から再開できます</p>
               </div>
               <button type="button" id="toggleNewFolderFormBtn"
                 class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold transition">
@@ -355,7 +403,7 @@
               </button>
             </div>
 
-            <!-- 新規フォルダ作成インラインフォーム（prompt()不使用） -->
+            <!-- 新規フォルダ作成インラインフォーム -->
             <div id="newFolderFormBox" class="hidden p-2.5 rounded-xl bg-slate-900 border border-slate-700 flex flex-wrap items-center gap-2">
               <input type="text" id="newFolderNameInput" placeholder="新しいフォルダ名を入力..."
                 class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-xs">
@@ -523,11 +571,11 @@
               </div>
               <label class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer transition">
                 ＋ 音楽を追加 (MP3/WAV等)
-                <input type="file" id="audioFileInput" accept="audio/*" multiple class="hidden">
+                <input type="file" id="audioFileInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm" multiple class="hidden">
               </label>
             </div>
 
-            <!-- ランダム再生（AI補助）切替 -->
+            <!-- ランダム再生切替 -->
             <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/70">
               <div>
                 <div class="text-xs font-semibold text-slate-100">ランダム再生（シャッフル補助）</div>
@@ -547,13 +595,13 @@
         </section>
 
         <!-- ---------------------------------------------------------------
-             タブ3: アプリ内保存・データ管理（IndexedDB + localStorage）
+             タブ3: アプリ内保存・バックアップ（IndexedDB + localStorage + ファイル移行）
              --------------------------------------------------------------- -->
         <section id="tab-storage" class="settings-tab-panel hidden space-y-4">
           <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-3">
             <div>
               <h3 class="font-semibold text-slate-100 text-xs sm:text-sm">ブラウザ内データ保存・管理</h3>
-              <p class="text-[11px] text-slate-400">外部サーバーへは一切送信せず、お使いの端末のブラウザ内に保存します</p>
+              <p class="text-[11px] text-slate-400">外部サーバーへは一切送信せず、お使いの端末のブラウザ内に保存します（PDF取り込み時は1ページごとに自動保存されます）</p>
             </div>
 
             <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/70 space-y-1">
@@ -572,8 +620,52 @@
               </button>
             </div>
 
+            <!-- バックアップ書き出し・読み込みセクション -->
+            <div class="pt-3 border-t border-slate-700/80 space-y-2.5">
+              <div>
+                <h4 class="font-semibold text-slate-100 text-xs sm:text-sm">バックアップの書き出し・読み込み（端末間移行）</h4>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                  保存済みのスライド画像・音楽ファイル・フォルダ構成・並び順・選択状態・表示/再生設定を1つのファイルにまとめます。iPhoneの「ファイル」やiCloud Drive経由でiPadへ復元できます（※取り込み途中の再開用PDFは含まれません）。
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="exportBackupBtn"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow transition flex items-center gap-1.5">
+                  <span>📤</span>
+                  <span>バックアップを書き出す</span>
+                </button>
+                <label class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold cursor-pointer transition flex items-center gap-1.5">
+                  <span>📥</span>
+                  <span>バックアップを読み込む</span>
+                  <input type="file" id="importBackupFileInput" accept=".json,.pmfbackup,application/json" class="hidden">
+                </label>
+              </div>
+
+              <!-- バックアップ復元前の確認パネル（confirm()不使用・既存データ保護） -->
+              <div id="backupRestoreConfirmBox" class="hidden p-3 rounded-xl bg-amber-950/70 border border-amber-600/80 space-y-2">
+                <div class="text-xs font-bold text-amber-200">⚠️ バックアップファイルの復元確認</div>
+                <p id="backupRestoreSummaryText" class="text-[11px] text-amber-100 leading-relaxed">
+                  選択されたバックアップの内容を確認しています...
+                </p>
+                <p class="text-[11px] text-amber-300">
+                  復元を実行すると、現在ブラウザ内に保存されているスライド・音楽・フォルダ・設定はすべて新しい内容に置き換わります。よろしいですか？
+                </p>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button type="button" id="confirmRestoreBackupBtn"
+                    class="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow">
+                    はい、既存データを置き換えて復元する
+                  </button>
+                  <button type="button" id="cancelRestoreBackupBtn"
+                    class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs">
+                    キャンセル（既存データを残す）
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <!-- 2段階確認付きデータ初期化 -->
-            <div class="pt-2 border-t border-slate-700/80">
+            <div class="pt-3 border-t border-slate-700/80">
               <div id="clearStorageStep1">
                 <button type="button" id="askClearStorageBtn"
                   class="px-3 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900/80 border border-rose-800/70 text-rose-300 text-xs">
@@ -598,39 +690,27 @@
         </section>
 
         <!-- ---------------------------------------------------------------
-             タブ4: 仕様・未決事項・README（推測補完禁止の原則に基づく明示）
+             タブ4: 仕様・未決事項・README
              --------------------------------------------------------------- -->
         <section id="tab-readme" class="settings-tab-panel hidden space-y-3 text-xs leading-relaxed">
           <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-2">
-            <h3 class="font-bold text-indigo-300">✅ この試作版で実装済みの範囲</h3>
+            <h3 class="font-bold text-indigo-300">✅ ver2 で実装済みの範囲</h3>
             <ul class="list-disc list-inside text-slate-300 space-y-1">
-              <li>PDFおよび画像ファイルのスライドショー表示（1枚表示 / 見開き2枚表示の切替）</li>
-              <li>自動ページ送り（ON/OFF・任意の秒数指定）と手動送り</li>
-              <li>同画面内での音楽再生（音量調整・プレイリスト選択・ランダム再生・バックグラウンド再生対応）</li>
-              <li>設定ボタンによる画像・音楽設定の一括切り替え</li>
-              <li>ブラウザ内（IndexedDB / localStorage）での設定・データ保存と並び順整理</li>
-              <li>PC・スマートフォン（最小320px幅）での横スクロールなしレスポンシブ表示</li>
-            </ul>
-          </div>
-
-          <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-2">
-            <h3 class="font-bold text-slate-300">⏸️ 未実装範囲（小さな試作版の境界外）</h3>
-            <ul class="list-disc list-inside text-slate-400 space-y-1">
-              <li>クラウドストレージや外部音楽配信サービスとのオンライン連携（外部連携なし方針のため）</li>
-              <li>複数端末間でのデータ同期・ユーザー認証機能（一人・一端末方針のため）</li>
+              <li>PDFの一括取り込みとIndexedDBへの1ページずつの自動保存（手動保存不要）</li>
+              <li>「30ページ中12ページ保存済み」等のリアルタイム進捗表示と、再読み込み後の途中再開・二重登録防止</li>
+              <li>全ページの画像データを常時メモリにためず、表示・サムネイルに必要なページのみIndexedDBから都度読み出し</li>
+              <li>スライド・音楽・フォルダ・並び順・選択状態・設定を1ファイルにまとめるバックアップ書き出し＆検証付き復元（iPhone/iPad間の「ファイル」/iCloud Drive移行対応）</li>
+              <li>1枚表示 / 見開き2枚表示、自動送り（秒数指定・全画面切替）、バックグラウンド対応音楽プレイヤー</li>
             </ul>
           </div>
 
           <div class="bg-amber-950/40 border border-amber-700/60 rounded-xl p-3 space-y-2">
-            <h3 class="font-bold text-amber-300">❓ 仕様書上「未決」のまま留保している項目（推測補完なし）</h3>
-            <p class="text-[11px] text-amber-200/80">以下の項目は仕様書で「未決」とされているため、AIによる勝手な補完を行わず未決のまま明示しています。</p>
+            <h3 class="font-bold text-amber-300">❓ 仕様書上「未決」のまま留保している項目</h3>
             <ul class="list-disc list-inside text-amber-100/90 space-y-1 text-[11px]">
-              <li><strong>現状と課題 - 実際の場面：</strong> 未決</li>
-              <li><strong>現状と課題 - 残したい良さ：</strong> 未決</li>
+              <li><strong>現状と課題 - 実際の場面 / 残したい良さ：</strong> 未決</li>
               <li><strong>成功状態 - さらに生みたい価値：</strong> 未決</li>
               <li><strong>入力・処理・出力 - 入力の詳細仕様：</strong> 未決</li>
-              <li><strong>チェック方法 - 確認方法：</strong> 未決</li>
-              <li><strong>人間へ戻す条件 - 戻した後の対応：</strong> 未決</li>
+              <li><strong>チェック方法 - 確認方法 / 人間へ戻す条件 - 戻した後の対応：</strong> 未決</li>
             </ul>
           </div>
         </section>
@@ -652,12 +732,24 @@
       }
 
       // -------------------------------------------------------------------
+      // データベース定数（ver1互換維持 ＋ 画像個別ストア・PDF途中再開ストア追加）
+      // -------------------------------------------------------------------
+      const DB_NAME = 'PdfMusicFusionDB';
+      const DB_VERSION = 2;
+      const STORE_APP_DATA = 'appData';       // ver1互換メタデータ・プレイリスト保存用
+      const STORE_SLIDE_IMAGES = 'slideImages'; // スライド画像本体を1ページずつ保存（メモリ節約用）
+      const STORE_PDF_RESUME = 'pdfResume';   // PDF一括取り込みの一時保存・途中再開用
+      const SETTINGS_KEY = 'pdfMusicFusionSettings_v1';
+      const RESUME_RECORD_KEY = 'activePdfJob';
+
+      // -------------------------------------------------------------------
       // 状態管理（State）
+      // ※ state.slides にはメタデータ { id, folderId, title, sourceType, importJobId?, pageNum? } のみを保持し、
+      //    大容量の dataUrl はメモリにためず IndexedDB (slideImages) から必要なページだけ読み出す
       // -------------------------------------------------------------------
       const state = {
-        // フォルダ＆スライド関連
         folders: [],               // { id, name }
-        slides: [],                // { id, folderId, title, dataUrl, sourceType: 'sample'|'image'|'pdf' }
+        slides: [],                // { id, folderId, title, sourceType, importJobId?, pageNum? }
         activeManageFolderId: '',  // 設定画面で現在開いているフォルダID（または 'all'）
         checkedSlideIds: [],       // 設定画面でチェック中のスライドID配列
         activeSlideIds: [],        // 現在スライドショーに表示対象として確定されたスライドID配列
@@ -667,19 +759,46 @@
         autoPlay: false,           // 自動送り ON/OFF
         intervalSeconds: 5,        // 自動送り間隔（秒）
         autoElapsedMs: 0,          // 自動送り経過ミリ秒
-        hasEnteredNativeFullscreen: false, // ブラウザ標準の全画面APIに入ったか
+        hasEnteredNativeFullscreen: false,
+
+        // PDF取り込み・再開制御用
+        isImportingPdf: false,
+        pendingResumeJob: null,    // { jobId, fileName, folderId, totalPages, savedPages, createdAt } (Blob本体はIDBから必要時のみ取得)
+
+        // バックアップ復元確認用の一時保持データ
+        pendingBackupPayload: null,
 
         // 音楽関連
         playlist: [],              // { id, title, type: 'synth'|'file', synthPreset?: number, dataUrl?: string }
         currentTrackIndex: 0,
         isMusicPlaying: false,
         isShuffle: false,
-        volume: 0.7,               // 0.0 ~ 1.0
+        volume: 0.7,
         isMuted: false,
-        playedHistory: [],         // シャッフル重複防止用履歴
+        playedHistory: [],
       };
 
-      // 現在スライドショーに表示対象として選択されているスライド一覧を取得
+      // メモリ上限付きLRU風画像キャッシュ（直近表示した数ページ分だけ保持し、全ページをメモリにためない）
+      const MAX_IMAGE_CACHE_SIZE = 12;
+      const slideImageCache = new Map(); // slideId -> dataUrl
+
+      function setCachedSlideImage(slideId, dataUrl) {
+        if (!slideId || !dataUrl) return;
+        if (slideImageCache.has(slideId)) {
+          slideImageCache.delete(slideId);
+        }
+        slideImageCache.set(slideId, dataUrl);
+        while (slideImageCache.size > MAX_IMAGE_CACHE_SIZE) {
+          const oldestKey = slideImageCache.keys().next().value;
+          slideImageCache.delete(oldestKey);
+        }
+      }
+
+      function removeCachedSlideImage(slideId) {
+        slideImageCache.delete(slideId);
+      }
+
+      // 現在スライドショーに表示対象として選択されているスライドメタデータ一覧を取得
       function getActiveSlides() {
         if (!Array.isArray(state.activeSlideIds) || state.activeSlideIds.length === 0) {
           return [];
@@ -692,10 +811,11 @@
 
       // タイマー・オーディオ制御用参照
       let autoPlayTimerId = null;
+      let renderGeneration = 0; // 非同期画像読み出し時の競合防止トークン
       const htmlAudio = new Audio();
       htmlAudio.preload = 'auto';
 
-      // Web Audio API シンセサイザー音源用（外部URL不要でテスト音楽を鳴らすため）
+      // Web Audio API シンセサイザー音源用
       let audioCtx = null;
       let masterGainNode = null;
       let synthIntervalId = null;
@@ -710,6 +830,16 @@
         statusBannerIcon: document.getElementById('statusBannerIcon'),
         statusBannerText: document.getElementById('statusBannerText'),
         closeStatusBannerBtn: document.getElementById('closeStatusBannerBtn'),
+
+        pdfImportProgressContainer: document.getElementById('pdfImportProgressContainer'),
+        pdfImportStatusLabel: document.getElementById('pdfImportStatusLabel'),
+        pdfImportFileNameLabel: document.getElementById('pdfImportFileNameLabel'),
+        pdfImportProgressBar: document.getElementById('pdfImportProgressBar'),
+
+        resumeImportOverlay: document.getElementById('resumeImportOverlay'),
+        resumeImportDetailText: document.getElementById('resumeImportDetailText'),
+        resumeImportBtn: document.getElementById('resumeImportBtn'),
+        discardResumeImportBtn: document.getElementById('discardResumeImportBtn'),
 
         quickSelectDataBtn: document.getElementById('quickSelectDataBtn'),
         quickViewModeBtn: document.getElementById('quickViewModeBtn'),
@@ -798,12 +928,134 @@
         storageCountsDetail: document.getElementById('storageCountsDetail'),
         saveToBrowserBtn: document.getElementById('saveToBrowserBtn'),
         loadFromBrowserBtn: document.getElementById('loadFromBrowserBtn'),
+        exportBackupBtn: document.getElementById('exportBackupBtn'),
+        importBackupFileInput: document.getElementById('importBackupFileInput'),
+        backupRestoreConfirmBox: document.getElementById('backupRestoreConfirmBox'),
+        backupRestoreSummaryText: document.getElementById('backupRestoreSummaryText'),
+        confirmRestoreBackupBtn: document.getElementById('confirmRestoreBackupBtn'),
+        cancelRestoreBackupBtn: document.getElementById('cancelRestoreBackupBtn'),
         askClearStorageBtn: document.getElementById('askClearStorageBtn'),
         clearStorageStep1: document.getElementById('clearStorageStep1'),
         clearStorageStep2: document.getElementById('clearStorageStep2'),
         confirmClearStorageBtn: document.getElementById('confirmClearStorageBtn'),
         cancelClearStorageBtn: document.getElementById('cancelClearStorageBtn'),
       };
+
+      // -------------------------------------------------------------------
+      // IndexedDB 基盤操作（画像1ページ単位の読み書き・再開用PDF保存）
+      // -------------------------------------------------------------------
+      function openAppDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_APP_DATA)) {
+              db.createObjectStore(STORE_APP_DATA);
+            }
+            if (!db.objectStoreNames.contains(STORE_SLIDE_IMAGES)) {
+              db.createObjectStore(STORE_SLIDE_IMAGES);
+            }
+            if (!db.objectStoreNames.contains(STORE_PDF_RESUME)) {
+              db.createObjectStore(STORE_PDF_RESUME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      // IndexedDB から特定のスライド1枚分の dataUrl のみを読み出す（メモリ節約）
+      async function getSlideImageDataUrl(slideId) {
+        if (slideImageCache.has(slideId)) {
+          return slideImageCache.get(slideId);
+        }
+        try {
+          const db = await openAppDB();
+          const dataUrl = await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_SLIDE_IMAGES, 'readonly');
+            const req = tx.objectStore(STORE_SLIDE_IMAGES).get(slideId);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+          if (dataUrl) {
+            setCachedSlideImage(slideId, dataUrl);
+          }
+          return dataUrl;
+        } catch (err) {
+          console.error('画像読み出しエラー:', err);
+          return null;
+        }
+      }
+
+      // IndexedDB にスライド1枚分の画像を保存する
+      async function putSlideImageDataUrl(slideId, dataUrl) {
+        const db = await openAppDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
+          tx.objectStore(STORE_SLIDE_IMAGES).put(dataUrl, slideId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      // IndexedDB から不要になったスライド画像を削除する
+      async function deleteSlideImagesFromDB(slideIds) {
+        if (!Array.isArray(slideIds) || slideIds.length === 0) return;
+        const db = await openAppDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
+          const store = tx.objectStore(STORE_SLIDE_IMAGES);
+          slideIds.forEach((id) => {
+            store.delete(id);
+            removeCachedSlideImage(id);
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      // メタデータ（フォルダ・スライド一覧・選択状態・設定）を確定保存する
+      async function persistMetadataAndSettings(silentStatus = false) {
+        const savedAt = new Date().toLocaleString('ja-JP');
+        const settingsObj = {
+          viewMode: state.viewMode,
+          spreadDirection: state.spreadDirection,
+          autoPlay: state.autoPlay,
+          intervalSeconds: state.intervalSeconds,
+          isShuffle: state.isShuffle,
+          volume: state.volume,
+          activeManageFolderId: state.activeManageFolderId,
+          activeSlideIds: state.activeSlideIds,
+          savedAt
+        };
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsObj));
+
+        // state.slides からは dataUrl を除外した軽量メタデータ配列のみ保存
+        const lightweightSlides = state.slides.map((s) => ({
+          id: s.id,
+          folderId: s.folderId,
+          title: s.title,
+          sourceType: s.sourceType || 'image',
+          ...(s.importJobId ? { importJobId: s.importJobId } : {}),
+          ...(typeof s.pageNum === 'number' ? { pageNum: s.pageNum } : {})
+        }));
+
+        const db = await openAppDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_APP_DATA, 'readwrite');
+          const store = tx.objectStore(STORE_APP_DATA);
+          store.put(state.folders, 'folders');
+          store.put(lightweightSlides, 'slides');
+          store.put(state.playlist, 'playlist');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+
+        if (!silentStatus && el.storageSavedState) {
+          el.storageSavedState.textContent = `自動/手動保存済み（最終確定: ${savedAt}）`;
+        }
+        updateStorageSummary();
+      }
 
       // -------------------------------------------------------------------
       // 架空サンプルデータの生成（フォルダ2種＋Canvasスライド6枚＋テスト音楽3曲）
@@ -815,30 +1067,32 @@
         ];
       }
 
-      function generateSampleSlides() {
+      async function generateAndStoreSampleSlides() {
         const themes = [
           { folderId: 'folder-sample-nature', title: 'Sample 01: 朝霧の湖畔（架空データ）', c1: '#1e1b4b', c2: '#312e81', accent: '#818cf8', desc: 'フォルダでデータを分け、必要な画像・PDFだけを選択して表示できます' },
           { folderId: 'folder-sample-nature', title: 'Sample 02: 午後の木漏れ日（架空データ）', c1: '#064e3b', c2: '#065f46', accent: '#34d399', desc: '見開きモードでは2ページ分を隙間なく並べて鑑賞できます' },
           { folderId: 'folder-sample-nature', title: 'Sample 03: 夕暮れの丘（架空データ）', c1: '#4c1d95', c2: '#5b21b6', accent: '#c084fc', desc: '下のプレイヤーで音楽を流しながらスライドを楽しめます' },
-          { folderId: 'folder-sample-notes', title: 'Sample 04: 静かな図書室（架空データ）', c1: '#0f172a', c2: '#1e293b', accent: '#38bdf8', desc: '自動送りを有効にすると全画面表示へ自動で切り替わります' },
+          { folderId: 'folder-sample-notes', title: 'Sample 04: 静かな図書室（架空データ）', c1: '#0f172a', c2: '#1e293b', accent: '#38bdf8', desc: 'PDFは1ページずつ自動保存され、途中で閉じても再開できます' },
           { folderId: 'folder-sample-notes', title: 'Sample 05: 雨上がりの街並み（架空データ）', c1: '#1f2937', c2: '#374151', accent: '#fbbf24', desc: '「設定」から新しいフォルダを作りPDFや画像を追加できます' },
-          { folderId: 'folder-sample-notes', title: 'Sample 06: 星空の記録（架空データ）', c1: '#090d16', c2: '#172554', accent: '#60a5fa', desc: '設定やフォルダ構成はブラウザ内に保存して管理できます' },
+          { folderId: 'folder-sample-notes', title: 'Sample 06: 星空の記録（架空データ）', c1: '#090d16', c2: '#172554', accent: '#60a5fa', desc: 'バックアップ機能でiPhoneとiPad間のデータ移行も行えます' },
         ];
 
-        return themes.map((item, idx) => {
+        const db = await openAppDB();
+        const slideMetas = [];
+
+        for (let idx = 0; idx < themes.length; idx++) {
+          const item = themes[idx];
           const canvas = document.createElement('canvas');
           canvas.width = 800;
           canvas.height = 1060;
           const ctx = canvas.getContext('2d');
 
-          // 背景グラデーション
           const grad = ctx.createLinearGradient(0, 0, 800, 1060);
           grad.addColorStop(0, item.c1);
           grad.addColorStop(1, item.c2);
           ctx.fillStyle = grad;
           ctx.fillRect(0, 0, 800, 1060);
 
-          // 装飾サークル
           ctx.fillStyle = item.accent + '22';
           ctx.beginPath();
           ctx.arc(620, 260, 220, 0, Math.PI * 2);
@@ -848,27 +1102,22 @@
           ctx.arc(180, 780, 180, 0, Math.PI * 2);
           ctx.fill();
 
-          // 枠線
           ctx.strokeStyle = item.accent + '66';
           ctx.lineWidth = 4;
           ctx.strokeRect(44, 44, 712, 972);
 
-          // ページ番号バッジ
           ctx.fillStyle = item.accent;
           ctx.font = 'bold 28px sans-serif';
           ctx.fillText(`PAGE 0${idx + 1} / 06`, 84, 120);
 
-          // タイトル
           ctx.fillStyle = '#f8fafc';
           ctx.font = 'bold 42px sans-serif';
           ctx.fillText(item.title.replace('（架空データ）', ''), 84, 460);
 
-          // サブラベル
           ctx.fillStyle = item.accent;
           ctx.font = '600 24px sans-serif';
           ctx.fillText('【架空・低機密テストデータ】', 84, 520);
 
-          // 説明テキスト（折り返し）
           ctx.fillStyle = '#cbd5e1';
           ctx.font = '26px sans-serif';
           const words = item.desc.split('');
@@ -884,14 +1133,25 @@
           }
           if (line) ctx.fillText(line, 84, y);
 
-          return {
-            id: `sample-slide-${idx + 1}`,
+          const id = `sample-slide-${idx + 1}`;
+          const dataUrl = canvas.toDataURL('image/png');
+
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
+            tx.objectStore(STORE_SLIDE_IMAGES).put(dataUrl, id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+
+          slideMetas.push({
+            id,
             folderId: item.folderId,
             title: item.title,
-            dataUrl: canvas.toDataURL('image/png'),
             sourceType: 'sample'
-          };
-        });
+          });
+        }
+
+        return slideMetas;
       }
 
       function generateDefaultPlaylist() {
@@ -903,15 +1163,254 @@
       }
 
       // -------------------------------------------------------------------
-      // スライドショー表示レンダリング（選択されたスライドのみを表示）
+      // 1. PDFの一括取り込み・自動保存・途中再開ロジック
       // -------------------------------------------------------------------
-      function renderSlides() {
+      function updatePdfImportProgressUI(visible, savedCount, totalCount, fileName = '') {
+        if (!el.pdfImportProgressContainer) return;
+        if (!visible) {
+          el.pdfImportProgressContainer.classList.add('hidden');
+          return;
+        }
+        el.pdfImportProgressContainer.classList.remove('hidden');
+        el.pdfImportStatusLabel.textContent = `${totalCount}ページ中${savedCount}ページ保存済み`;
+        el.pdfImportFileNameLabel.textContent = fileName;
+        const pct = totalCount > 0 ? Math.min(100, Math.round((savedCount / totalCount) * 100)) : 0;
+        el.pdfImportProgressBar.style.width = `${pct}%`;
+      }
+
+      // 再読み込み時に未完了のPDF取り込みジョブがあるか確認し、トップ画面中央に「取り込みを再開」を表示
+      async function checkPendingPdfResumeJob() {
+        try {
+          const db = await openAppDB();
+          const jobRecord = await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_PDF_RESUME, 'readonly');
+            const req = tx.objectStore(STORE_PDF_RESUME).get(RESUME_RECORD_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+
+          if (jobRecord && jobRecord.pdfBlob && jobRecord.totalPages > 0) {
+            // 実際に保存済みのページ数をスライド一覧からも照合（二重登録防止）
+            const existingPagesForJob = state.slides.filter((s) => s.importJobId === jobRecord.jobId);
+            const confirmedSavedPages = Math.max(jobRecord.savedPages || 0, existingPagesForJob.length);
+
+            if (confirmedSavedPages < jobRecord.totalPages) {
+              state.pendingResumeJob = {
+                jobId: jobRecord.jobId,
+                fileName: jobRecord.fileName,
+                folderId: jobRecord.folderId,
+                totalPages: jobRecord.totalPages,
+                savedPages: confirmedSavedPages
+              };
+              el.resumeImportDetailText.textContent = `ファイル: ${jobRecord.fileName}（${jobRecord.totalPages}ページ中${confirmedSavedPages}ページ保存済み）`;
+              el.resumeImportOverlay.classList.remove('hidden');
+              return;
+            } else {
+              // すでに全ページ保存済みの場合は一時PDFを削除
+              await clearResumePdfRecord();
+            }
+          }
+          state.pendingResumeJob = null;
+          el.resumeImportOverlay.classList.add('hidden');
+        } catch (err) {
+          console.error('再開ジョブ確認エラー:', err);
+        }
+      }
+
+      async function clearResumePdfRecord() {
+        try {
+          const db = await openAppDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_PDF_RESUME, 'readwrite');
+            tx.objectStore(STORE_PDF_RESUME).delete(RESUME_RECORD_KEY);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {
+          console.error('再開用PDF削除エラー:', err);
+        }
+        state.pendingResumeJob = null;
+        el.resumeImportOverlay.classList.add('hidden');
+      }
+
+      // PDF取り込み・1ページごとの自動保存メイン処理（新規・再開共通）
+      async function executePdfImportJob(jobRecord, pdfBlob) {
+        if (state.isImportingPdf) {
+          showMessage('現在別のPDFを取り込み中です。完了までお待ちください。', 'info');
+          return;
+        }
+        if (!window.pdfjsLib) {
+          showMessage('PDF変換ライブラリ（PDF.js）が読み込まれていません。通信環境をご確認ください。', 'error');
+          return;
+        }
+
+        state.isImportingPdf = true;
+        el.resumeImportOverlay.classList.add('hidden');
+
+        // 取り込み先フォルダが存在しない場合は先頭フォルダへフォールバック
+        if (!state.folders.some((f) => f.id === jobRecord.folderId)) {
+          if (state.folders.length === 0) {
+            state.folders.push({ id: `folder-${Date.now()}`, name: '基本フォルダ' });
+          }
+          jobRecord.folderId = state.folders[0].id;
+        }
+
+        let pdfDoc = null;
+        try {
+          const arrayBuffer = await pdfBlob.arrayBuffer();
+          pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          const totalPages = pdfDoc.numPages;
+          jobRecord.totalPages = totalPages;
+
+          // 二重登録防止：この jobId で既に保存済みのページ番号セットを確認
+          const existingPageNums = new Set(
+            state.slides
+              .filter((s) => s.importJobId === jobRecord.jobId && typeof s.pageNum === 'number')
+              .map((s) => s.pageNum)
+          );
+
+          // 未保存の最初のページから開始（例: 12ページまで保存済みなら13ページ目から再開）
+          let startPage = 1;
+          while (existingPageNums.has(startPage) && startPage <= totalPages) {
+            startPage++;
+          }
+
+          let savedCount = existingPageNums.size;
+          updatePdfImportProgressUI(true, savedCount, totalPages, jobRecord.fileName);
+
+          // 初期状態（開始前メタデータ）もIndexedDBに確定
+          const db = await openAppDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_PDF_RESUME, 'readwrite');
+            tx.objectStore(STORE_PDF_RESUME).put({
+              ...jobRecord,
+              pdfBlob,
+              savedPages: savedCount
+            }, RESUME_RECORD_KEY);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+
+          // 1ページずつ変換して IndexedDB に自動保存・進捗確定
+          for (let pageNum = startPage; pageNum <= totalPages; pageNum++) {
+            // 念のための二重登録ガード
+            if (existingPageNums.has(pageNum)) {
+              continue;
+            }
+
+            const page = await pdfDoc.getPage(pageNum);
+            const viewport = page.getViewport({ scale: 1.5 });
+            const canvas = document.createElement('canvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            const ctx = canvas.getContext('2d');
+            await page.render({ canvasContext: ctx, viewport }).promise;
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+            // Canvasメモリを即座に解放
+            canvas.width = 0;
+            canvas.height = 0;
+
+            const slideId = `pdf-${jobRecord.jobId}-p${String(pageNum).padStart(4, '0')}`;
+            const slideMeta = {
+              id: slideId,
+              folderId: jobRecord.folderId,
+              title: `${jobRecord.fileName} (P.${pageNum})`,
+              sourceType: 'pdf',
+              importJobId: jobRecord.jobId,
+              pageNum
+            };
+
+            // 1. 該当ページ画像と再開進捗を同時にトランザクション確定
+            savedCount++;
+            await new Promise((resolve, reject) => {
+              const tx = db.transaction([STORE_SLIDE_IMAGES, STORE_PDF_RESUME], 'readwrite');
+              tx.objectStore(STORE_SLIDE_IMAGES).put(dataUrl, slideId);
+              tx.objectStore(STORE_PDF_RESUME).put({
+                ...jobRecord,
+                pdfBlob,
+                savedPages: savedCount
+              }, RESUME_RECORD_KEY);
+              tx.oncomplete = () => resolve();
+              tx.onerror = () => reject(tx.error);
+            });
+
+            // 2. メモリ上のスライド一覧には軽量メタデータのみ追加（画像本体はメモリにためない）
+            existingPageNums.add(pageNum);
+            state.slides.push(slideMeta);
+
+            // 3. スライド一覧メタデータと設定を自動保存して確定
+            await persistMetadataAndSettings(true);
+
+            // 4. 進捗表示を更新（「30ページ中12ページ保存済み」）
+            updatePdfImportProgressUI(true, savedCount, totalPages, jobRecord.fileName);
+
+            // UI描画・操作の応答性を保つための短いイベントループ譲歩
+            await new Promise((r) => setTimeout(r, 15));
+          }
+
+          // 全ページ保存完了 → 再開用PDFを削除し「取り込み完了」を表示
+          await clearResumePdfRecord();
+          updatePdfImportProgressUI(false, totalPages, totalPages);
+
+          // 完了表示とUI更新
+          renderSlides();
+          renderFolderTabs();
+          if (!el.settingsModal.classList.contains('hidden')) {
+            renderSlideManageList();
+          }
+          updateStorageSummary();
+          el.storageSavedState.textContent = `自動保存完了（${new Date().toLocaleString('ja-JP')}）`;
+          showMessage(`取り込み完了: 「${jobRecord.fileName}」（全${totalPages}ページ）を自動保存しました。`, 'success');
+        } catch (err) {
+          console.error('PDF取り込みエラー:', err);
+          showMessage(`PDF取り込み中に中断しました（${err.message}）。保存済みのページは保持されており、再読み込み後に続きから再開できます。`, 'error');
+        } finally {
+          if (pdfDoc && typeof pdfDoc.destroy === 'function') {
+            try { await pdfDoc.destroy(); } catch (_) {}
+          }
+          state.isImportingPdf = false;
+        }
+      }
+
+      // 再開ボタン押下時
+      el.resumeImportBtn.addEventListener('click', async () => {
+        try {
+          const db = await openAppDB();
+          const jobRecord = await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_PDF_RESUME, 'readonly');
+            const req = tx.objectStore(STORE_PDF_RESUME).get(RESUME_RECORD_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+          if (!jobRecord || !jobRecord.pdfBlob) {
+            showMessage('再開用のPDFデータが見つかりませんでした。', 'error');
+            await clearResumePdfRecord();
+            return;
+          }
+          await executePdfImportJob(jobRecord, jobRecord.pdfBlob);
+        } catch (err) {
+          showMessage(`再開処理の開始に失敗しました: ${err.message}`, 'error');
+        }
+      });
+
+      // 再開データ破棄ボタン押下時
+      el.discardResumeImportBtn.addEventListener('click', async () => {
+        await clearResumePdfRecord();
+        showMessage('未完了のPDF取り込みデータを破棄しました（保存済みのページは残っています）。', 'info');
+      });
+
+      // -------------------------------------------------------------------
+      // スライドショー表示レンダリング（表示に必要なページだけIndexedDBから読み出し）
+      // -------------------------------------------------------------------
+      async function renderSlides() {
+        const currentGen = ++renderGeneration;
         const activeSlides = getActiveSlides();
         const total = activeSlides.length;
-        el.slidesContainer.innerHTML = '';
 
         // 1. 保存データ自体が0件の場合
         if (state.slides.length === 0) {
+          el.slidesContainer.innerHTML = '';
           el.slidesContainer.classList.add('hidden');
           el.unselectedSlidesState.classList.add('hidden');
           el.emptySlidesState.classList.remove('hidden');
@@ -922,6 +1421,7 @@
 
         // 2. データは保存されているが、表示対象がまだ選択されていない場合
         if (total === 0) {
+          el.slidesContainer.innerHTML = '';
           el.slidesContainer.classList.add('hidden');
           el.emptySlidesState.classList.add('hidden');
           el.unselectedSlidesState.classList.remove('hidden');
@@ -940,14 +1440,17 @@
         if (state.currentIndex < 0) state.currentIndex = 0;
         if (state.currentIndex >= total) state.currentIndex = total - 1;
 
-        // 全画面（自動再生）中かどうかで画像の最大高さを調整
         const isFull = state.autoPlay;
 
         if (state.viewMode === 'single') {
-          // 1枚表示
           const slide = activeSlides[state.currentIndex];
+          // 表示に必要な1ページ分だけをIndexedDBから読み出す
+          const dataUrl = await getSlideImageDataUrl(slide.id);
+          if (currentGen !== renderGeneration) return;
+
+          el.slidesContainer.innerHTML = '';
           const heightClass = isFull ? 'max-h-[96vh]' : 'max-h-[62vh] sm:max-h-[68vh]';
-          const img = createSlideImageElement(slide, `${heightClass} max-w-full object-contain rounded-xl shadow-lg slide-animate`);
+          const img = createSlideImageElement(slide, dataUrl, `${heightClass} max-w-full object-contain rounded-xl shadow-lg slide-animate`);
           el.slidesContainer.appendChild(img);
 
           el.slidePageIndicator.textContent = `${state.currentIndex + 1} / ${total} ページ（1枚表示）`;
@@ -956,31 +1459,33 @@
             el.fullscreenPageBadge.textContent = `${state.currentIndex + 1} / ${total}`;
           }
         } else {
-          // 見開き表示（2枚分・2枚の画像の間を極力つめて配置）
+          // 見開き表示（表示に必要な最大2ページ分だけをIndexedDBから読み出す）
           const firstSlide = activeSlides[state.currentIndex];
           const secondSlide = (state.currentIndex + 1 < total) ? activeSlides[state.currentIndex + 1] : null;
 
           const pair = secondSlide ? [firstSlide, secondSlide] : [firstSlide];
-          // 右→左（和書・漫画スタイル）の場合は表示順を反転
           const orderedPair = (state.spreadDirection === 'rtl' && pair.length === 2)
             ? [pair[1], pair[0]]
             : pair;
 
+          const dataUrls = await Promise.all(orderedPair.map((s) => getSlideImageDataUrl(s.id)));
+          if (currentGen !== renderGeneration) return;
+
+          el.slidesContainer.innerHTML = '';
           const heightClass = isFull ? 'max-h-[96vh]' : 'max-h-[60vh] sm:max-h-[68vh]';
 
           orderedPair.forEach((s, pairIdx) => {
             const wrapper = document.createElement('div');
+            const imgDataUrl = dataUrls[pairIdx];
             if (orderedPair.length === 2) {
-              // 2枚並び時は中央の綴じ目に向かって左右から密着させる
               const alignClass = pairIdx === 0 ? 'justify-end' : 'justify-start';
               const cornerClass = pairIdx === 0 ? 'rounded-l-lg rounded-r-none' : 'rounded-r-lg rounded-l-none';
               wrapper.className = `max-w-[50%] h-full flex items-center ${alignClass} min-w-0`;
-              const img = createSlideImageElement(s, `${heightClass} max-w-full object-contain ${cornerClass} shadow-lg slide-animate`);
+              const img = createSlideImageElement(s, imgDataUrl, `${heightClass} max-w-full object-contain ${cornerClass} shadow-lg slide-animate`);
               wrapper.appendChild(img);
             } else {
-              // 残り1枚のみの場合は中央に配置
               wrapper.className = 'max-w-full h-full flex items-center justify-center min-w-0';
-              const img = createSlideImageElement(s, `${heightClass} max-w-full object-contain rounded-lg shadow-lg slide-animate`);
+              const img = createSlideImageElement(s, imgDataUrl, `${heightClass} max-w-full object-contain rounded-lg shadow-lg slide-animate`);
               wrapper.appendChild(img);
             }
             el.slidesContainer.appendChild(wrapper);
@@ -1009,7 +1514,7 @@
           btn.type = 'button';
           btn.className = 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-100 transition flex items-center gap-1.5';
           btn.innerHTML = `<span>📁</span><span>${escapeHtml(folder.name)}</span><span class="text-[11px] text-indigo-300">(${folderSlides.length}枚)</span>`;
-          btn.addEventListener('click', () => {
+          btn.addEventListener('click', async () => {
             if (folderSlides.length === 0) {
               showMessage(`「${folder.name}」にはまだ画像・PDFがありません。設定から追加してください。`, 'info');
               return;
@@ -1018,6 +1523,7 @@
             state.checkedSlideIds = [...ids];
             state.activeSlideIds = [...ids];
             state.currentIndex = 0;
+            await persistMetadataAndSettings(true);
             renderSlides();
             showMessage(`「${folder.name}」（${ids.length}枚）を選択して表示しました。`, 'success');
           });
@@ -1025,13 +1531,12 @@
         });
       }
 
-      function createSlideImageElement(slide, className) {
+      function createSlideImageElement(slide, dataUrl, className) {
         const img = document.createElement('img');
-        img.src = slide.dataUrl;
+        img.src = dataUrl || 'https://placehold.co/600x800/1e293b/94a3b8?text=Image+Not+Found';
         img.alt = slide.title;
         img.className = className;
         img.onerror = function () {
-          // フォールバック表示（onerror属性要件対応）
           this.onerror = null;
           this.src = 'https://placehold.co/600x800/1e293b/94a3b8?text=Image+Load+Error';
         };
@@ -1050,9 +1555,8 @@
         let nextIdx = state.currentIndex + direction * step;
 
         if (nextIdx >= total) {
-          nextIdx = 0; // ループして先頭へ
+          nextIdx = 0;
         } else if (nextIdx < 0) {
-          // 末尾へ戻る
           nextIdx = state.viewMode === 'spread'
             ? Math.max(0, total - (total % 2 === 0 ? 2 : 1))
             : total - 1;
@@ -1069,13 +1573,11 @@
       // -------------------------------------------------------------------
       function applyFullscreenForAutoPlay(enable) {
         if (enable) {
-          // 設定モーダルが開いていれば閉じて全画面ステージを前面に出す
           el.settingsModal.classList.add('hidden');
           document.body.classList.add('is-fullscreen-mode');
           el.fullscreenOverlayControls.classList.remove('hidden');
           el.fullscreenProgressWrapper.classList.remove('hidden');
 
-          // ブラウザの Fullscreen API も呼び出し（非対応環境やiframe制限時はアプリ内全画面で継続）
           const docEl = document.documentElement;
           if (!document.fullscreenElement && docEl.requestFullscreen) {
             docEl.requestFullscreen()
@@ -1111,7 +1613,6 @@
           showMessage('表示するスライドが未選択のため、自動再生を開始できません。先にスライドを選択してください。', 'error');
         }
 
-        // UIラベル更新
         el.autoPlayCheckbox.checked = state.autoPlay;
         if (state.autoPlay) {
           el.quickAutoPlayDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
@@ -1121,7 +1622,6 @@
           el.quickAutoPlayLabel.textContent = '自動OFF';
         }
 
-        // スライド自動ON → 全画面表示 / スライド自動停止 → 全画面表示解除
         applyFullscreenForAutoPlay(state.autoPlay);
         updateProgressBar();
         renderSlides();
@@ -1184,11 +1684,10 @@
         ensureAudioContext();
         synthStep = 0;
 
-        // 3種類の心地よいペンタトニック・アルペジオパターン
         const scales = [
-          [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 392.00, 329.63], // Cメジャーペンタ
-          [220.00, 261.63, 293.66, 329.63, 392.00, 440.00, 329.63, 293.66], // Aマイナーペンタ
-          [349.23, 392.00, 440.00, 523.25, 587.33, 659.25, 523.25, 440.00], // Fリディアン風
+          [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 392.00, 329.63],
+          [220.00, 261.63, 293.66, 329.63, 392.00, 440.00, 329.63, 293.66],
+          [349.23, 392.00, 440.00, 523.25, 587.33, 659.25, 523.25, 440.00],
         ];
         const notes = scales[presetIndex % scales.length];
 
@@ -1202,7 +1701,6 @@
           const freq = notes[synthStep % notes.length];
           osc.frequency.setValueAtTime(freq, now);
 
-          // 柔らかいエンベロープ
           noteGain.gain.setValueAtTime(0.001, now);
           noteGain.gain.exponentialRampToValueAtTime(0.18, now + 0.08);
           noteGain.gain.exponentialRampToValueAtTime(0.0008, now + 1.1);
@@ -1234,7 +1732,6 @@
         const track = state.playlist[state.currentTrackIndex];
         state.isMusicPlaying = true;
 
-        // 履歴に追加（シャッフル用）
         if (!state.playedHistory.includes(track.id)) {
           state.playedHistory.push(track.id);
         }
@@ -1268,7 +1765,6 @@
         updateMusicUI();
       }
 
-      // 次の曲へ（AI補助: ランダム再生時は重複を避けてランダム選択）
       function nextTrack() {
         const count = state.playlist.length;
         if (count === 0) return;
@@ -1303,17 +1799,15 @@
         }
       }
 
-      // 曲終了時の自動次曲送り
       htmlAudio.addEventListener('ended', () => {
         nextTrack();
       });
 
-      // バックグラウンド再生・ロック画面操作用 Media Session API
       function updateMediaSession(track) {
         if ('mediaSession' in navigator) {
           navigator.mediaSession.metadata = new MediaMetadata({
             title: track.title,
-            artist: 'PDFと音楽の融合（試作版）',
+            artist: 'PDFと音楽の融合（ver2）',
             album: 'ローカルプレイリスト'
           });
           navigator.mediaSession.playbackState = state.isMusicPlaying ? 'playing' : 'paused';
@@ -1370,7 +1864,6 @@
           ? 'p-2.5 rounded-xl border text-left transition flex items-center gap-2 bg-indigo-600/20 border-indigo-500 text-white'
           : 'p-2.5 rounded-xl border text-left transition flex items-center gap-2 bg-slate-800 border-slate-700 text-slate-300';
 
-        // 綴じ方向ボタン
         const isLtr = state.spreadDirection === 'ltr';
         el.dirLtrBtn.className = isLtr
           ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white'
@@ -1383,13 +1876,13 @@
       }
 
       // -------------------------------------------------------------------
-      // ファイル導入（PDF / 画像 / 音楽）
+      // ファイル導入（PDF一括自動保存 / 画像 / 音楽）
       // -------------------------------------------------------------------
       el.slideFileInput.addEventListener('change', async (e) => {
         const files = Array.from(e.target.files || []);
+        e.target.value = '';
         if (files.length === 0) return;
 
-        // 追加先フォルダの決定（'all' の場合は先頭フォルダへ追加）
         if (state.folders.length === 0) {
           state.folders.push({ id: `folder-${Date.now()}`, name: '基本フォルダ' });
         }
@@ -1397,45 +1890,48 @@
           ? state.activeManageFolderId
           : state.folders[0].id;
 
-        showMessage('ファイルを読み込んでいます...', 'info');
-        let addedCount = 0;
+        let addedImageCount = 0;
 
         for (const file of files) {
           try {
             if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-              if (!window.pdfjsLib) {
-                throw new Error('PDF変換ライブラリ（PDF.js）が読み込まれていません。画像ファイルをお試しください。');
-              }
-              const arrayBuffer = await file.arrayBuffer();
-              const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-              for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-                const page = await pdf.getPage(pageNum);
-                const viewport = page.getViewport({ scale: 1.5 });
-                const canvas = document.createElement('canvas');
-                canvas.width = viewport.width;
-                canvas.height = viewport.height;
-                const ctx = canvas.getContext('2d');
-                await page.render({ canvasContext: ctx, viewport }).promise;
+              // PDFファイルは元のPDFと取り込み先フォルダをIndexedDBに一時保存し、1ページずつ自動保存
+              const jobId = `job-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+              const jobRecord = {
+                jobId,
+                fileName: file.name,
+                folderId: targetFolderId,
+                totalPages: 0,
+                savedPages: 0,
+                createdAt: Date.now()
+              };
 
-                state.slides.push({
-                  id: `pdf-${Date.now()}-${pageNum}-${Math.random().toString(36).slice(2, 6)}`,
-                  folderId: targetFolderId,
-                  title: `${file.name} (P.${pageNum})`,
-                  dataUrl: canvas.toDataURL('image/jpeg', 0.88),
-                  sourceType: 'pdf'
-                });
-                addedCount++;
-              }
+              const db = await openAppDB();
+              await new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_PDF_RESUME, 'readwrite');
+                tx.objectStore(STORE_PDF_RESUME).put({
+                  ...jobRecord,
+                  pdfBlob: file
+                }, RESUME_RECORD_KEY);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+              });
+
+              // 設定モーダルを閉じてメイン画面上でも進捗が見やすい状態にしつつ実行
+              await executePdfImportJob(jobRecord, file);
             } else if (file.type.startsWith('image/')) {
               const dataUrl = await readFileAsDataURL(file);
+              const slideId = `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+              // 画像本体を IndexedDB (slideImages) に保存し、メモリにはメタデータのみ保持
+              await putSlideImageDataUrl(slideId, dataUrl);
               state.slides.push({
-                id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                id: slideId,
                 folderId: targetFolderId,
                 title: file.name,
-                dataUrl,
                 sourceType: 'image'
               });
-              addedCount++;
+              addedImageCount++;
             } else {
               showMessage(`非対応のファイル形式です: ${file.name}（画像またはPDFを選択してください）`, 'error');
             }
@@ -1444,25 +1940,29 @@
           }
         }
 
-        e.target.value = '';
-        if (addedCount > 0) {
+        if (addedImageCount > 0) {
+          await persistMetadataAndSettings(false);
           renderSlides();
           renderFolderTabs();
           renderSlideManageList();
-          updateStorageSummary();
           const folderObj = state.folders.find((f) => f.id === targetFolderId);
-          showMessage(`「${folderObj ? folderObj.name : 'フォルダ'}」に ${addedCount} ページ分を追加しました。表示するにはチェックを入れて確定してください。`, 'success');
+          showMessage(`「${folderObj ? folderObj.name : 'フォルダ'}」に画像 ${addedImageCount} 枚を自動保存しました。`, 'success');
         }
       });
 
       el.audioFileInput.addEventListener('change', async (e) => {
         const files = Array.from(e.target.files || []);
+        e.target.value = '';
         if (files.length === 0) return;
 
+        // iOS/iPadOS等で file.type が空になるケースに対応するため拡張子でも判定
+        const audioExtRegex = /\.(mp3|wav|wave|m4a|aac|ogg|oga|flac|webm|opus)$/i;
         let addedCount = 0;
         for (const file of files) {
           try {
-            if (!file.type.startsWith('audio/')) {
+            const isAudioMime = file.type && file.type.startsWith('audio/');
+            const isAudioExt = audioExtRegex.test(file.name);
+            if (!isAudioMime && !isAudioExt) {
               showMessage(`非対応の音楽ファイルです: ${file.name}`, 'error');
               continue;
             }
@@ -1479,11 +1979,10 @@
           }
         }
 
-        e.target.value = '';
         if (addedCount > 0) {
+          await persistMetadataAndSettings(false);
           renderPlaylistManageList();
-          updateStorageSummary();
-          showMessage(`${addedCount} 曲をプレイリストに追加しました。`, 'success');
+          showMessage(`${addedCount} 曲をプレイリストに追加し自動保存しました。`, 'success');
         }
       });
 
@@ -1497,18 +1996,38 @@
       }
 
       // -------------------------------------------------------------------
-      // フォルダ管理＆設定画面内のリスト描画（チェック選択・フォルダ移動・並び順整理）
+      // フォルダ管理＆設定画面内のリスト描画（遅延サムネイル読み出し対応）
       // -------------------------------------------------------------------
+      // IntersectionObserver で画面に見えているリスト項目のサムネイルだけIndexedDBから読み出す
+      let thumbObserver = null;
+      function getThumbObserver() {
+        if (thumbObserver) return thumbObserver;
+        if (!('IntersectionObserver' in window)) return null;
+        thumbObserver = new IntersectionObserver((entries) => {
+          entries.forEach(async (entry) => {
+            if (!entry.isIntersecting) return;
+            const imgEl = entry.target;
+            const slideId = imgEl.getAttribute('data-slide-id');
+            if (!slideId || imgEl.getAttribute('data-loaded') === '1') return;
+            imgEl.setAttribute('data-loaded', '1');
+            thumbObserver.unobserve(imgEl);
+            const url = await getSlideImageDataUrl(slideId);
+            if (url) {
+              imgEl.src = url;
+            }
+          });
+        }, { rootMargin: '120px' });
+        return thumbObserver;
+      }
+
       function renderFolderTabs() {
         if (!el.folderTabsContainer) return;
         el.folderTabsContainer.innerHTML = '';
 
-        // フォルダIDの妥当性確認
         if (state.activeManageFolderId !== 'all' && !state.folders.some((f) => f.id === state.activeManageFolderId)) {
           state.activeManageFolderId = state.folders.length > 0 ? state.folders[0].id : 'all';
         }
 
-        // 各フォルダタブ
         state.folders.forEach((folder) => {
           const count = state.slides.filter((s) => s.folderId === folder.id).length;
           const isSelected = state.activeManageFolderId === folder.id;
@@ -1528,7 +2047,6 @@
           el.folderTabsContainer.appendChild(btn);
         });
 
-        // 「すべて表示」タブ
         const isAll = state.activeManageFolderId === 'all';
         const allBtn = document.createElement('button');
         allBtn.type = 'button';
@@ -1545,7 +2063,6 @@
         });
         el.folderTabsContainer.appendChild(allBtn);
 
-        // 管理バーのタイトル・編集ボタン制御
         if (isAll) {
           el.currentManageFolderTitle.textContent = '🗂️ すべてのフォルダ';
           el.folderEditControls.classList.add('hidden');
@@ -1557,7 +2074,6 @@
       }
 
       function updateCheckedCountUI() {
-        // 存在するスライドIDのみ有効カウント
         const validIds = new Set(state.slides.map((s) => s.id));
         state.checkedSlideIds = state.checkedSlideIds.filter((id) => validIds.has(id));
         if (el.checkedCountLabel) {
@@ -1586,6 +2102,7 @@
 
         const checkedSet = new Set(state.checkedSlideIds);
         const activeSet = new Set(state.activeSlideIds);
+        const observer = getThumbObserver();
 
         visibleSlides.forEach((slide, visibleIdx) => {
           const globalIdx = state.slides.findIndex((s) => s.id === slide.id);
@@ -1597,7 +2114,6 @@
             isChecked ? 'bg-indigo-950/40 border-indigo-600/70' : 'bg-slate-900 border-slate-800'
           }`;
 
-          // 左側：チェックボックス ＋ サムネイル ＋ タイトル
           const left = document.createElement('label');
           left.className = 'flex items-center gap-2 min-w-0 cursor-pointer flex-1';
 
@@ -1618,9 +2134,22 @@
           });
 
           const thumb = document.createElement('img');
-          thumb.src = slide.dataUrl;
           thumb.alt = '';
           thumb.className = 'w-8 h-10 object-cover rounded bg-slate-800 border border-slate-700 shrink-0';
+          thumb.setAttribute('data-slide-id', slide.id);
+
+          // キャッシュにあれば即時セット、なければ画面内に入ったタイミングでのみIDBから取得
+          if (slideImageCache.has(slide.id)) {
+            thumb.src = slideImageCache.get(slide.id);
+            thumb.setAttribute('data-loaded', '1');
+          } else {
+            thumb.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+            if (observer) {
+              observer.observe(thumb);
+            } else {
+              getSlideImageDataUrl(slide.id).then((url) => { if (url) thumb.src = url; });
+            }
+          }
 
           const infoBox = document.createElement('div');
           infoBox.className = 'min-w-0 flex-1';
@@ -1636,11 +2165,9 @@
           left.appendChild(thumb);
           left.appendChild(infoBox);
 
-          // 右側：フォルダ移動セレクト ＋ 並び替え ＋ 削除
           const actions = document.createElement('div');
           actions.className = 'flex items-center gap-1 shrink-0 ml-auto';
 
-          // フォルダ移動ドロップダウン（フォルダが2つ以上ある場合）
           if (state.folders.length > 1) {
             const moveSelect = document.createElement('select');
             moveSelect.title = '別のフォルダへ移動';
@@ -1652,8 +2179,9 @@
               if (f.id === slide.folderId) opt.selected = true;
               moveSelect.appendChild(opt);
             });
-            moveSelect.addEventListener('change', (ev) => {
+            moveSelect.addEventListener('change', async (ev) => {
               slide.folderId = ev.target.value;
+              await persistMetadataAndSettings(true);
               renderFolderTabs();
               renderSlideManageList();
               showMessage(`「${slide.title}」を別フォルダへ移動しました。`, 'info');
@@ -1666,10 +2194,11 @@
           upBtn.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px]';
           upBtn.title = '上へ';
           upBtn.textContent = '↑';
-          upBtn.addEventListener('click', () => {
+          upBtn.addEventListener('click', async () => {
             if (visibleIdx > 0) {
               const prevGlobalIdx = state.slides.findIndex((s) => s.id === visibleSlides[visibleIdx - 1].id);
               [state.slides[prevGlobalIdx], state.slides[globalIdx]] = [state.slides[globalIdx], state.slides[prevGlobalIdx]];
+              await persistMetadataAndSettings(true);
               renderSlides();
               renderSlideManageList();
             }
@@ -1680,10 +2209,11 @@
           downBtn.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px]';
           downBtn.title = '下へ';
           downBtn.textContent = '↓';
-          downBtn.addEventListener('click', () => {
+          downBtn.addEventListener('click', async () => {
             if (visibleIdx < visibleSlides.length - 1) {
               const nextGlobalIdx = state.slides.findIndex((s) => s.id === visibleSlides[visibleIdx + 1].id);
               [state.slides[nextGlobalIdx], state.slides[globalIdx]] = [state.slides[globalIdx], state.slides[nextGlobalIdx]];
+              await persistMetadataAndSettings(true);
               renderSlides();
               renderSlideManageList();
             }
@@ -1694,16 +2224,17 @@
           delBtn.className = 'px-2 py-1 rounded bg-rose-950 hover:bg-rose-900 text-rose-300 text-[11px]';
           delBtn.title = '削除';
           delBtn.textContent = '✕';
-          delBtn.addEventListener('click', () => {
+          delBtn.addEventListener('click', async () => {
             state.slides.splice(globalIdx, 1);
             state.checkedSlideIds = state.checkedSlideIds.filter((id) => id !== slide.id);
             state.activeSlideIds = state.activeSlideIds.filter((id) => id !== slide.id);
             if (state.currentIndex >= getActiveSlides().length) {
               state.currentIndex = Math.max(0, getActiveSlides().length - 1);
             }
+            await deleteSlideImagesFromDB([slide.id]);
+            await persistMetadataAndSettings(true);
             renderSlides();
             renderSlideManageList();
-            updateStorageSummary();
           });
 
           actions.appendChild(upBtn);
@@ -1745,25 +2276,27 @@
             <button type="button" class="del-btn px-2 py-1 rounded bg-rose-950 hover:bg-rose-900 text-rose-300 text-[11px]" title="削除">✕</button>
           `;
 
-          actions.querySelector('.up-btn').addEventListener('click', () => {
+          actions.querySelector('.up-btn').addEventListener('click', async () => {
             if (idx > 0) {
               [state.playlist[idx - 1], state.playlist[idx]] = [state.playlist[idx], state.playlist[idx - 1]];
               if (state.currentTrackIndex === idx) state.currentTrackIndex--;
               else if (state.currentTrackIndex === idx - 1) state.currentTrackIndex++;
+              await persistMetadataAndSettings(true);
               renderPlaylistManageList();
               updateMusicUI();
             }
           });
-          actions.querySelector('.down-btn').addEventListener('click', () => {
+          actions.querySelector('.down-btn').addEventListener('click', async () => {
             if (idx < state.playlist.length - 1) {
               [state.playlist[idx + 1], state.playlist[idx]] = [state.playlist[idx], state.playlist[idx + 1]];
               if (state.currentTrackIndex === idx) state.currentTrackIndex++;
               else if (state.currentTrackIndex === idx + 1) state.currentTrackIndex--;
+              await persistMetadataAndSettings(true);
               renderPlaylistManageList();
               updateMusicUI();
             }
           });
-          actions.querySelector('.del-btn').addEventListener('click', () => {
+          actions.querySelector('.del-btn').addEventListener('click', async () => {
             const wasPlaying = isCurrent && state.isMusicPlaying;
             state.playlist.splice(idx, 1);
             if (state.playlist.length === 0) {
@@ -1775,9 +2308,9 @@
             } else if (wasPlaying) {
               playCurrentTrack();
             }
+            await persistMetadataAndSettings(true);
             renderPlaylistManageList();
             updateMusicUI();
-            updateStorageSummary();
           });
 
           li.appendChild(left);
@@ -1787,57 +2320,11 @@
       }
 
       // -------------------------------------------------------------------
-      // ブラウザ内保存・管理（IndexedDB + localStorage）
+      // ブラウザ内保存・読み込み・初期化（ver1保存済みデータとの互換マイグレーション含む）
       // -------------------------------------------------------------------
-      const DB_NAME = 'PdfMusicFusionDB';
-      const DB_VERSION = 1;
-      const STORE_NAME = 'appData';
-      const SETTINGS_KEY = 'pdfMusicFusionSettings_v1';
-
-      function openAppDB() {
-        return new Promise((resolve, reject) => {
-          const req = indexedDB.open(DB_NAME, DB_VERSION);
-          req.onupgradeneeded = (e) => {
-            const db = e.target.result;
-            if (!db.objectStoreNames.contains(STORE_NAME)) {
-              db.createObjectStore(STORE_NAME);
-            }
-          };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => reject(req.error);
-        });
-      }
-
       async function saveAppDataToBrowser() {
         try {
-          // 1. 設定値を localStorage へ保存
-          const settingsObj = {
-            viewMode: state.viewMode,
-            spreadDirection: state.spreadDirection,
-            autoPlay: state.autoPlay,
-            intervalSeconds: state.intervalSeconds,
-            isShuffle: state.isShuffle,
-            volume: state.volume,
-            activeManageFolderId: state.activeManageFolderId,
-            activeSlideIds: state.activeSlideIds,
-            savedAt: new Date().toLocaleString('ja-JP')
-          };
-          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsObj));
-
-          // 2. フォルダ・スライド・プレイリストを IndexedDB へ保存
-          const db = await openAppDB();
-          await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, 'readwrite');
-            const store = tx.objectStore(STORE_NAME);
-            store.put(state.folders, 'folders');
-            store.put(state.slides, 'slides');
-            store.put(state.playlist, 'playlist');
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-          });
-
-          el.storageSavedState.textContent = `保存済み（最終保存: ${settingsObj.savedAt}）`;
-          updateStorageSummary();
+          await persistMetadataAndSettings(false);
           showMessage('設定とフォルダ・スライド・プレイリストデータをブラウザ内に保存しました。', 'success');
         } catch (err) {
           showMessage(`ブラウザ保存に失敗しました（容量上限などの可能性）: ${err.message}`, 'error');
@@ -1847,11 +2334,34 @@
       async function loadAppDataFromBrowser(silent = false) {
         try {
           const rawSettings = localStorage.getItem(SETTINGS_KEY);
-          if (!rawSettings) {
+          const db = await openAppDB();
+
+          const savedFolders = await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_APP_DATA, 'readonly');
+            const req = tx.objectStore(STORE_APP_DATA).get('folders');
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+          const savedSlides = await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_APP_DATA, 'readonly');
+            const req = tx.objectStore(STORE_APP_DATA).get('slides');
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+          const savedPlaylist = await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_APP_DATA, 'readonly');
+            const req = tx.objectStore(STORE_APP_DATA).get('playlist');
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+
+          // localStorageにもIndexedDBにもデータが無い場合
+          if (!rawSettings && (!Array.isArray(savedSlides) || savedSlides.length === 0)) {
             if (!silent) showMessage('ブラウザ内に保存されたデータはまだありません。', 'info');
             return false;
           }
-          const settingsObj = JSON.parse(rawSettings);
+
+          const settingsObj = rawSettings ? JSON.parse(rawSettings) : {};
           state.viewMode = settingsObj.viewMode || 'single';
           state.spreadDirection = settingsObj.spreadDirection || 'ltr';
           state.autoPlay = Boolean(settingsObj.autoPlay);
@@ -1859,37 +2369,38 @@
           state.isShuffle = Boolean(settingsObj.isShuffle);
           state.volume = typeof settingsObj.volume === 'number' ? settingsObj.volume : 0.7;
 
-          const db = await openAppDB();
-          const savedFolders = await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, 'readonly');
-            const req = tx.objectStore(STORE_NAME).get('folders');
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error);
-          });
-          const savedSlides = await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, 'readonly');
-            const req = tx.objectStore(STORE_NAME).get('slides');
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error);
-          });
-          const savedPlaylist = await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, 'readonly');
-            const req = tx.objectStore(STORE_NAME).get('playlist');
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error);
-          });
-
           if (Array.isArray(savedFolders) && savedFolders.length > 0) {
             state.folders = savedFolders;
           }
-          if (Array.isArray(savedSlides) && savedSlides.length > 0) {
-            // 旧データ互換：folderId がないスライドは先頭フォルダへ割り当て
+
+          if (Array.isArray(savedSlides)) {
             const fallbackFolderId = state.folders[0]?.id || 'folder-sample-nature';
-            state.slides = savedSlides.map((s) => ({
-              ...s,
-              folderId: s.folderId || fallbackFolderId
-            }));
+            let needsV1Migration = false;
+            const migratedSlides = [];
+
+            for (const s of savedSlides) {
+              // ver1形式（slides配列内にdataUrlが直接入っている場合）は個別ストア(slideImages)へ自動移行しメモリから解放
+              if (s.dataUrl) {
+                needsV1Migration = true;
+                await putSlideImageDataUrl(s.id, s.dataUrl);
+              }
+              migratedSlides.push({
+                id: s.id,
+                folderId: s.folderId || fallbackFolderId,
+                title: s.title,
+                sourceType: s.sourceType || 'image',
+                ...(s.importJobId ? { importJobId: s.importJobId } : {}),
+                ...(typeof s.pageNum === 'number' ? { pageNum: s.pageNum } : {})
+              });
+            }
+
+            state.slides = migratedSlides;
+
+            if (needsV1Migration) {
+              await persistMetadataAndSettings(true);
+            }
           }
+
           if (Array.isArray(savedPlaylist) && savedPlaylist.length > 0) {
             state.playlist = savedPlaylist;
           }
@@ -1899,7 +2410,7 @@
           state.checkedSlideIds = [...state.activeSlideIds];
 
           el.intervalSecondsInput.value = state.intervalSeconds;
-          el.storageSavedState.textContent = `保存データ復元済み（保存日時: ${settingsObj.savedAt || '不明'}）`;
+          el.storageSavedState.textContent = `保存データ復元済み（保存日時: ${settingsObj.savedAt || '自動保存済み'}）`;
           updateViewModeUI();
           updateVolume(state.volume);
           updateMusicUI();
@@ -1923,17 +2434,22 @@
       async function clearAppDataFromBrowser() {
         try {
           localStorage.removeItem(SETTINGS_KEY);
+          slideImageCache.clear();
           const db = await openAppDB();
           await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, 'readwrite');
-            tx.objectStore(STORE_NAME).clear();
+            const tx = db.transaction([STORE_APP_DATA, STORE_SLIDE_IMAGES, STORE_PDF_RESUME], 'readwrite');
+            tx.objectStore(STORE_APP_DATA).clear();
+            tx.objectStore(STORE_SLIDE_IMAGES).clear();
+            tx.objectStore(STORE_PDF_RESUME).clear();
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
           });
 
           pauseCurrentTrack();
+          state.pendingResumeJob = null;
+          el.resumeImportOverlay.classList.add('hidden');
           state.folders = generateDefaultFolders();
-          state.slides = generateSampleSlides();
+          state.slides = await generateAndStoreSampleSlides();
           state.playlist = generateDefaultPlaylist();
           state.activeManageFolderId = state.folders[0].id;
           state.checkedSlideIds = [];
@@ -1960,6 +2476,271 @@
           showMessage(`初期化処理に失敗しました: ${err.message}`, 'error');
         }
       }
+
+      // -------------------------------------------------------------------
+      // 2. バックアップの書き出し・読み込み（iPhone / iPad 「ファイル」・iCloud Drive対応）
+      // -------------------------------------------------------------------
+      const BACKUP_FORMAT_MAGIC = 'PDF_MUSIC_FUSION_BACKUP';
+      const BACKUP_FORMAT_VERSION = 2;
+
+      // バックアップ書き出し（取り込み途中のPDFや再開用データは対象外）
+      el.exportBackupBtn.addEventListener('click', async () => {
+        try {
+          showMessage('バックアップファイルを作成しています...', 'info');
+          const db = await openAppDB();
+
+          // 保存済みのスライド画像（PDF変換ページを含む）を順番通り読み出してパッケージ化
+          // ※ 取り込み途中の再開用PDFストア (STORE_PDF_RESUME) は対象外
+          const exportedSlides = [];
+          for (const s of state.slides) {
+            const dataUrl = await new Promise((resolve, reject) => {
+              const tx = db.transaction(STORE_SLIDE_IMAGES, 'readonly');
+              const req = tx.objectStore(STORE_SLIDE_IMAGES).get(s.id);
+              req.onsuccess = () => resolve(req.result || null);
+              req.onerror = () => reject(req.error);
+            });
+            exportedSlides.push({
+              id: s.id,
+              folderId: s.folderId,
+              title: s.title,
+              sourceType: s.sourceType || 'image',
+              dataUrl: dataUrl || ''
+            });
+          }
+
+          const backupObject = {
+            format: BACKUP_FORMAT_MAGIC,
+            version: BACKUP_FORMAT_VERSION,
+            exportedAt: new Date().toISOString(),
+            settings: {
+              viewMode: state.viewMode,
+              spreadDirection: state.spreadDirection,
+              autoPlay: state.autoPlay,
+              intervalSeconds: state.intervalSeconds,
+              isShuffle: state.isShuffle,
+              volume: state.volume,
+              activeManageFolderId: state.activeManageFolderId,
+              activeSlideIds: [...state.activeSlideIds]
+            },
+            folders: state.folders.map((f) => ({ id: f.id, name: f.name })),
+            slides: exportedSlides,
+            playlist: state.playlist.map((p) => ({
+              id: p.id,
+              title: p.title,
+              type: p.type,
+              ...(typeof p.synthPreset === 'number' ? { synthPreset: p.synthPreset } : {}),
+              ...(p.dataUrl ? { dataUrl: p.dataUrl } : {})
+            }))
+          };
+
+          const jsonString = JSON.stringify(backupObject);
+          const blob = new Blob([jsonString], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+
+          const now = new Date();
+          const pad = (n) => String(n).padStart(2, '0');
+          const timestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+          const fileName = `pdf-music-backup_${timestamp}.json`;
+
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+
+          // iOS Safari でのダウンロード完了を妨げないよう十分に遅延して解放
+          setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 5000);
+
+          showMessage(`バックアップファイル「${fileName}」を書き出しました。iPhone/iPadの「ファイル」アプリやiCloud Driveへ保存して移行できます。`, 'success');
+        } catch (err) {
+          showMessage(`バックアップの書き出しに失敗しました: ${err.message}`, 'error');
+        }
+      });
+
+      // バックアップファイルの検証ロジック
+      function validateBackupPayload(data) {
+        if (!data || typeof data !== 'object') {
+          return { valid: false, reason: 'JSONオブジェクト形式ではありません。' };
+        }
+        if (data.format !== BACKUP_FORMAT_MAGIC) {
+          return { valid: false, reason: 'このアプリ専用のバックアップファイルではありません（形式識別子が不一致）。' };
+        }
+        if (typeof data.version !== 'number' || data.version < 1) {
+          return { valid: false, reason: 'バックアップのバージョン情報が不正です。' };
+        }
+        if (!Array.isArray(data.folders) || data.folders.length === 0) {
+          return { valid: false, reason: 'フォルダ情報が欠落しているか空です。' };
+        }
+        for (const f of data.folders) {
+          if (!f || typeof f.id !== 'string' || typeof f.name !== 'string') {
+            return { valid: false, reason: 'フォルダデータの構造が破損しています。' };
+          }
+        }
+        if (!Array.isArray(data.slides)) {
+          return { valid: false, reason: 'スライド一覧データの構造が不正です。' };
+        }
+        for (const s of data.slides) {
+          if (!s || typeof s.id !== 'string' || typeof s.title !== 'string' || typeof s.dataUrl !== 'string') {
+            return { valid: false, reason: 'スライドページのデータが破損しています。' };
+          }
+        }
+        if (!Array.isArray(data.playlist)) {
+          return { valid: false, reason: 'プレイリストデータの構造が不正です。' };
+        }
+        for (const p of data.playlist) {
+          if (!p || typeof p.id !== 'string' || typeof p.title !== 'string' || (p.type !== 'synth' && p.type !== 'file')) {
+            return { valid: false, reason: '音楽プレイリストのデータが破損しています。' };
+          }
+          if (p.type === 'file' && typeof p.dataUrl !== 'string') {
+            return { valid: false, reason: `音楽ファイル「${p.title}」の音声データが欠損しています。` };
+          }
+        }
+        if (!data.settings || typeof data.settings !== 'object') {
+          return { valid: false, reason: '表示・再生設定データが欠落しています。' };
+        }
+        return { valid: true };
+      }
+
+      // バックアップファイル選択時：検証を行い、既存データ置き換え前に確認を表示
+      el.importBackupFileInput.addEventListener('change', async (e) => {
+        const file = (e.target.files || [])[0];
+        e.target.value = '';
+        if (!file) return;
+
+        try {
+          const text = await file.text();
+          let parsed;
+          try {
+            parsed = JSON.parse(text);
+          } catch (_) {
+            throw new Error('ファイルの解析に失敗しました（有効なJSONバックアップファイルではありません）。');
+          }
+
+          const check = validateBackupPayload(parsed);
+          if (!check.valid) {
+            throw new Error(`バックアップ検証エラー: ${check.reason}`);
+          }
+
+          // 検証成功 → 確認パネルを表示し、ユーザーが確定するまで既存データは一切変更しない
+          state.pendingBackupPayload = parsed;
+          const exportedDateStr = parsed.exportedAt
+            ? new Date(parsed.exportedAt).toLocaleString('ja-JP')
+            : '不明';
+          el.backupRestoreSummaryText.textContent =
+            `ファイル: ${file.name}（書き出し日時: ${exportedDateStr} / フォルダ: ${parsed.folders.length}件 / スライド: ${parsed.slides.length}枚 / 音楽: ${parsed.playlist.length}曲）`;
+          el.backupRestoreConfirmBox.classList.remove('hidden');
+          showMessage('バックアップファイルの形式・内容を検証しました。下の確認ボタンから復元を実行してください。', 'info');
+        } catch (err) {
+          // 読み込み・検証失敗時は既存データをそのまま残す
+          state.pendingBackupPayload = null;
+          el.backupRestoreConfirmBox.classList.add('hidden');
+          showMessage(`${err.message}（既存データは変更されていません）`, 'error');
+        }
+      });
+
+      // 復元キャンセル時：既存データをそのまま残す
+      el.cancelRestoreBackupBtn.addEventListener('click', () => {
+        state.pendingBackupPayload = null;
+        el.backupRestoreConfirmBox.classList.add('hidden');
+        showMessage('バックアップの復元をキャンセルしました。既存データはそのまま保持されています。', 'info');
+      });
+
+      // 復元確定時：既存データを新しいバックアップ内容で安全に置き換える
+      el.confirmRestoreBackupBtn.addEventListener('click', async () => {
+        const payload = state.pendingBackupPayload;
+        if (!payload) {
+          el.backupRestoreConfirmBox.classList.add('hidden');
+          return;
+        }
+
+        try {
+          const db = await openAppDB();
+
+          // 1. 先にIndexedDBへの全データ書き込みを1トランザクションで完結させ、失敗時に中途半端な状態を防ぐ
+          const lightweightSlides = payload.slides.map((s) => ({
+            id: s.id,
+            folderId: s.folderId,
+            title: s.title,
+            sourceType: s.sourceType || 'image'
+          }));
+
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction([STORE_APP_DATA, STORE_SLIDE_IMAGES, STORE_PDF_RESUME], 'readwrite');
+            const appStore = tx.objectStore(STORE_APP_DATA);
+            const imgStore = tx.objectStore(STORE_SLIDE_IMAGES);
+            const resumeStore = tx.objectStore(STORE_PDF_RESUME);
+
+            imgStore.clear();
+            resumeStore.clear();
+
+            for (const s of payload.slides) {
+              if (s.dataUrl) {
+                imgStore.put(s.dataUrl, s.id);
+              }
+            }
+
+            appStore.put(payload.folders, 'folders');
+            appStore.put(lightweightSlides, 'slides');
+            appStore.put(payload.playlist, 'playlist');
+
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+
+          // 2. IndexedDB書き込み成功後にのみメモリ状態とlocalStorageを更新
+          pauseCurrentTrack();
+          slideImageCache.clear();
+          state.pendingResumeJob = null;
+          el.resumeImportOverlay.classList.add('hidden');
+
+          const s = payload.settings;
+          state.folders = payload.folders.map((f) => ({ id: f.id, name: f.name }));
+          state.slides = lightweightSlides;
+          state.playlist = payload.playlist.map((p) => ({ ...p }));
+          state.viewMode = s.viewMode === 'spread' ? 'spread' : 'single';
+          state.spreadDirection = s.spreadDirection === 'rtl' ? 'rtl' : 'ltr';
+          state.autoPlay = Boolean(s.autoPlay);
+          state.intervalSeconds = Math.max(1, Math.min(300, Number(s.intervalSeconds) || 5));
+          state.isShuffle = Boolean(s.isShuffle);
+          state.volume = typeof s.volume === 'number' ? Math.max(0, Math.min(1, s.volume)) : 0.7;
+
+          const validSlideIds = new Set(state.slides.map((item) => item.id));
+          state.activeSlideIds = Array.isArray(s.activeSlideIds)
+            ? s.activeSlideIds.filter((id) => validSlideIds.has(id))
+            : [];
+          state.checkedSlideIds = [...state.activeSlideIds];
+          state.activeManageFolderId = (s.activeManageFolderId === 'all' || state.folders.some((f) => f.id === s.activeManageFolderId))
+            ? s.activeManageFolderId
+            : (state.folders[0]?.id || 'all');
+          state.currentIndex = 0;
+          state.currentTrackIndex = 0;
+
+          await persistMetadataAndSettings(false);
+
+          state.pendingBackupPayload = null;
+          el.backupRestoreConfirmBox.classList.add('hidden');
+          el.intervalSecondsInput.value = state.intervalSeconds;
+
+          updateViewModeUI();
+          updateVolume(state.volume);
+          updateMusicUI();
+          syncAutoPlayTimer();
+          renderSlideManageList();
+          renderPlaylistManageList();
+          updateStorageSummary();
+
+          showMessage(`バックアップの復元が完了しました（フォルダ: ${state.folders.length}件 / スライド: ${state.slides.length}枚 / 音楽: ${state.playlist.length}曲）。`, 'success');
+        } catch (err) {
+          // 失敗時は既存メモリ状態を維持し、エラーを通知
+          state.pendingBackupPayload = null;
+          el.backupRestoreConfirmBox.classList.add('hidden');
+          showMessage(`バックアップの復元に失敗しました（${err.message}）。既存データは保持されています。`, 'error');
+        }
+      });
 
       function updateStorageSummary() {
         el.storageCountsDetail.textContent = `フォルダ: ${state.folders.length}件 / スライド: ${state.slides.length}件（表示選択中: ${getActiveSlides().length}枚） / 音楽: ${state.playlist.length}曲`;
@@ -1998,15 +2779,12 @@
         el.statusBannerContainer.classList.add('hidden');
       });
 
-      // データ選択モーダルを直接開くヘルパー
       function openSlideSelectModal() {
-        // 現在表示中のリストを初期チェック状態に同期
         state.checkedSlideIds = [...state.activeSlideIds];
         renderSlideManageList();
         renderPlaylistManageList();
         updateStorageSummary();
 
-        // 「画像・PDF設定」タブをアクティブにして開く
         el.tabButtons.forEach((b) => {
           const isSlidesTab = b.getAttribute('data-tab') === 'tab-slides';
           b.className = isSlidesTab
@@ -2022,24 +2800,24 @@
       el.quickSelectDataBtn.addEventListener('click', openSlideSelectModal);
       el.openSelectModalFromStageBtn.addEventListener('click', openSlideSelectModal);
 
-      // クイック操作ボタン
-      el.quickViewModeBtn.addEventListener('click', () => {
+      el.quickViewModeBtn.addEventListener('click', async () => {
         state.viewMode = state.viewMode === 'single' ? 'spread' : 'single';
+        await persistMetadataAndSettings(true);
         updateViewModeUI();
       });
 
-      el.quickAutoPlayBtn.addEventListener('click', () => {
+      el.quickAutoPlayBtn.addEventListener('click', async () => {
         state.autoPlay = !state.autoPlay;
         syncAutoPlayTimer();
+        await persistMetadataAndSettings(true);
       });
 
-      // 全画面表示中の「自動停止（全画面解除）」ボタン
-      el.exitFullscreenAutoBtn.addEventListener('click', () => {
+      el.exitFullscreenAutoBtn.addEventListener('click', async () => {
         state.autoPlay = false;
         syncAutoPlayTimer();
+        await persistMetadataAndSettings(true);
       });
 
-      // Escキー等でブラウザ標準の全画面表示が解除された場合も自動再生を停止して同期
       document.addEventListener('fullscreenchange', () => {
         if (!document.fullscreenElement && state.hasEnteredNativeFullscreen && state.autoPlay) {
           state.hasEnteredNativeFullscreen = false;
@@ -2048,18 +2826,15 @@
         }
       });
 
-      // スライド操作
       el.prevSlideBtn.addEventListener('click', () => stepSlide(-1));
       el.nextSlideBtn.addEventListener('click', () => stepSlide(1));
 
-      // キーボード矢印キー対応
       document.addEventListener('keydown', (e) => {
         if (!el.settingsModal.classList.contains('hidden')) return;
         if (e.key === 'ArrowRight') stepSlide(1);
         if (e.key === 'ArrowLeft') stepSlide(-1);
       });
 
-      // タッチスワイプ対応（スマホでの快適操作）
       let touchStartX = 0;
       const viewerStage = document.getElementById('viewerStage');
       viewerStage.addEventListener('touchstart', (e) => {
@@ -2073,7 +2848,6 @@
         }
       }, { passive: true });
 
-      // 音楽操作
       el.playPauseMusicBtn.addEventListener('click', () => {
         if (state.isMusicPlaying) {
           pauseCurrentTrack();
@@ -2084,25 +2858,29 @@
       el.prevTrackBtn.addEventListener('click', prevTrack);
       el.nextTrackBtn.addEventListener('click', nextTrack);
 
-      el.quickShuffleBtn.addEventListener('click', () => {
+      el.quickShuffleBtn.addEventListener('click', async () => {
         state.isShuffle = !state.isShuffle;
         updateMusicUI();
+        await persistMetadataAndSettings(true);
       });
-      el.shuffleCheckbox.addEventListener('change', (e) => {
+      el.shuffleCheckbox.addEventListener('change', async (e) => {
         state.isShuffle = e.target.checked;
         updateMusicUI();
+        await persistMetadataAndSettings(true);
       });
 
       el.volumeSlider.addEventListener('input', (e) => {
         state.isMuted = false;
         updateVolume(Number(e.target.value) / 100);
       });
+      el.volumeSlider.addEventListener('change', () => {
+        persistMetadataAndSettings(true);
+      });
       el.muteBtn.addEventListener('click', () => {
         state.isMuted = !state.isMuted;
         updateVolume(state.volume);
       });
 
-      // 設定モーダル開閉
       el.openSettingsBtn.addEventListener('click', () => {
         renderSlideManageList();
         renderPlaylistManageList();
@@ -2118,7 +2896,6 @@
         }
       });
 
-      // 設定モーダル内タブ切替
       el.tabButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
           const targetId = btn.getAttribute('data-tab');
@@ -2133,46 +2910,53 @@
         });
       });
 
-      // 設定パネル内の各種コントロール
-      el.modeSingleBtn.addEventListener('click', () => {
+      el.modeSingleBtn.addEventListener('click', async () => {
         state.viewMode = 'single';
         updateViewModeUI();
+        await persistMetadataAndSettings(true);
       });
-      el.modeSpreadBtn.addEventListener('click', () => {
+      el.modeSpreadBtn.addEventListener('click', async () => {
         state.viewMode = 'spread';
         updateViewModeUI();
+        await persistMetadataAndSettings(true);
       });
-      el.dirLtrBtn.addEventListener('click', () => {
+      el.dirLtrBtn.addEventListener('click', async () => {
         state.spreadDirection = 'ltr';
         updateViewModeUI();
+        await persistMetadataAndSettings(true);
       });
-      el.dirRtlBtn.addEventListener('click', () => {
+      el.dirRtlBtn.addEventListener('click', async () => {
         state.spreadDirection = 'rtl';
         updateViewModeUI();
+        await persistMetadataAndSettings(true);
       });
 
-      el.autoPlayCheckbox.addEventListener('change', (e) => {
+      el.autoPlayCheckbox.addEventListener('change', async (e) => {
         state.autoPlay = e.target.checked;
         syncAutoPlayTimer();
+        await persistMetadataAndSettings(true);
       });
-      el.intervalSecondsInput.addEventListener('change', (e) => {
+      el.intervalSecondsInput.addEventListener('change', async (e) => {
         const val = Math.max(1, Math.min(300, Number(e.target.value) || 5));
         state.intervalSeconds = val;
         e.target.value = val;
         syncAutoPlayTimer();
+        await persistMetadataAndSettings(true);
       });
       el.presetSecBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           const sec = Number(btn.getAttribute('data-sec'));
           state.intervalSeconds = sec;
           el.intervalSecondsInput.value = sec;
           syncAutoPlayTimer();
+          await persistMetadataAndSettings(true);
         });
       });
 
-      el.sortSlidesByNameBtn.addEventListener('click', () => {
-        state.slides.sort((a, b) => a.title.localeCompare(b.title, 'ja'));
+      el.sortSlidesByNameBtn.addEventListener('click', async () => {
+        state.slides.sort((a, b) => a.title.localeCompare(b.title, 'ja', { numeric: true }));
         state.currentIndex = 0;
+        await persistMetadataAndSettings(true);
         renderSlides();
         renderSlideManageList();
         showMessage('スライドを名前順に整理しました。', 'info');
@@ -2189,7 +2973,7 @@
       el.createFolderCancelBtn.addEventListener('click', () => {
         el.newFolderFormBox.classList.add('hidden');
       });
-      el.createFolderConfirmBtn.addEventListener('click', () => {
+      el.createFolderConfirmBtn.addEventListener('click', async () => {
         const name = el.newFolderNameInput.value.trim();
         if (!name) {
           showMessage('フォルダ名を入力してください。', 'error');
@@ -2199,8 +2983,8 @@
         state.folders.push(newFolder);
         state.activeManageFolderId = newFolder.id;
         el.newFolderFormBox.classList.add('hidden');
+        await persistMetadataAndSettings(true);
         renderSlideManageList();
-        updateStorageSummary();
         showMessage(`フォルダ「${name}」を作成しました。`, 'success');
       });
 
@@ -2214,7 +2998,7 @@
       el.cancelRenameFolderBtn.addEventListener('click', () => {
         el.renameFolderBox.classList.add('hidden');
       });
-      el.confirmRenameFolderBtn.addEventListener('click', () => {
+      el.confirmRenameFolderBtn.addEventListener('click', async () => {
         const newName = el.renameFolderInput.value.trim();
         if (!newName) {
           showMessage('新しいフォルダ名を入力してください。', 'error');
@@ -2224,6 +3008,7 @@
         if (currentFolder) {
           currentFolder.name = newName;
           el.renameFolderBox.classList.add('hidden');
+          await persistMetadataAndSettings(true);
           renderSlideManageList();
           renderSlides();
           showMessage(`フォルダ名を「${newName}」に変更しました。`, 'success');
@@ -2241,20 +3026,25 @@
       el.cancelDeleteFolderBtn.addEventListener('click', () => {
         el.deleteFolderConfirmBox.classList.add('hidden');
       });
-      el.confirmDeleteFolderBtn.addEventListener('click', () => {
+      el.confirmDeleteFolderBtn.addEventListener('click', async () => {
         if (state.folders.length <= 1) return;
         const targetId = state.activeManageFolderId;
-        const removedSlideIds = new Set(state.slides.filter((s) => s.folderId === targetId).map((s) => s.id));
+        const removedSlideIdsList = state.slides.filter((s) => s.folderId === targetId).map((s) => s.id);
+        const removedSlideIds = new Set(removedSlideIdsList);
+
         state.slides = state.slides.filter((s) => s.folderId !== targetId);
         state.folders = state.folders.filter((f) => f.id !== targetId);
         state.checkedSlideIds = state.checkedSlideIds.filter((id) => !removedSlideIds.has(id));
         state.activeSlideIds = state.activeSlideIds.filter((id) => !removedSlideIds.has(id));
         state.activeManageFolderId = state.folders[0].id;
         state.currentIndex = 0;
+
+        await deleteSlideImagesFromDB(removedSlideIdsList);
+        await persistMetadataAndSettings(true);
+
         el.deleteFolderConfirmBox.classList.add('hidden');
         renderSlideManageList();
         renderSlides();
-        updateStorageSummary();
         showMessage('フォルダと中のスライドを削除しました。', 'info');
       });
 
@@ -2276,7 +3066,7 @@
         renderSlideManageList();
       });
 
-      el.applySelectedSlidesBtn.addEventListener('click', () => {
+      el.applySelectedSlidesBtn.addEventListener('click', async () => {
         updateCheckedCountUI();
         if (state.checkedSlideIds.length === 0) {
           showMessage('表示するスライドが1枚もチェックされていません。チェックを入れてから確定してください。', 'error');
@@ -2284,13 +3074,13 @@
         }
         state.activeSlideIds = [...state.checkedSlideIds];
         state.currentIndex = 0;
+        await persistMetadataAndSettings(true);
         el.settingsModal.classList.add('hidden');
         renderSlides();
-        updateStorageSummary();
         showMessage(`選択した ${state.activeSlideIds.length} 枚のスライドを表示しました。`, 'success');
       });
 
-      el.clearActiveSlidesBtn.addEventListener('click', () => {
+      el.clearActiveSlidesBtn.addEventListener('click', async () => {
         state.checkedSlideIds = [];
         state.activeSlideIds = [];
         state.currentIndex = 0;
@@ -2298,22 +3088,24 @@
           state.autoPlay = false;
           syncAutoPlayTimer();
         }
+        await persistMetadataAndSettings(true);
         renderSlideManageList();
         renderSlides();
-        updateStorageSummary();
         showMessage('表示中のスライド選択をクリアしました。', 'info');
       });
 
-      function restoreSamples() {
+      async function restoreSamples() {
+        const oldIds = state.slides.map((s) => s.id);
+        await deleteSlideImagesFromDB(oldIds);
         state.folders = generateDefaultFolders();
-        state.slides = generateSampleSlides();
+        state.slides = await generateAndStoreSampleSlides();
         state.activeManageFolderId = state.folders[0].id;
         state.checkedSlideIds = [];
         state.activeSlideIds = [];
         state.currentIndex = 0;
+        await persistMetadataAndSettings(true);
         renderSlides();
         renderSlideManageList();
-        updateStorageSummary();
         showMessage('架空サンプルフォルダとスライド（6ページ）を復元しました。フォルダや画像を選択して表示してください。', 'info');
       }
       el.resetSampleSlidesBtn.addEventListener('click', restoreSamples);
@@ -2341,14 +3133,21 @@
       // -------------------------------------------------------------------
       window.onload = async function () {
         state.folders = generateDefaultFolders();
-        state.slides = generateSampleSlides();
         state.playlist = generateDefaultPlaylist();
         state.activeManageFolderId = state.folders[0].id;
         state.checkedSlideIds = [];
-        state.activeSlideIds = []; // 初期状態は未選択とし、操作者が選んでから表示する
+        state.activeSlideIds = [];
 
-        // 保存済みデータがあれば自動復元
-        await loadAppDataFromBrowser(true);
+        // 保存済みデータがあれば自動復元（ver1データも互換読み込み）
+        const hasLoaded = await loadAppDataFromBrowser(true);
+
+        // 初回起動時（保存済みデータがまだない場合）のみ架空サンプルを生成してIDBに格納
+        if (!hasLoaded) {
+          state.slides = await generateAndStoreSampleSlides();
+        }
+
+        // 未完了のPDF取り込みがあるか確認し、あればトップ画面中央に「取り込みを再開」を表示
+        await checkPendingPdfResumeJob();
 
         updateViewModeUI();
         updateVolume(state.volume);
