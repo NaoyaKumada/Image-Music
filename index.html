@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PDFと音楽の融合（ver3）</title>
+  <title>PDFと音楽の融合（ver4）</title>
   <!-- Tailwind CSS の読み込み -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans JP -->
@@ -89,7 +89,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">PDFと音楽の融合</h1>
-          <p class="text-[11px] text-slate-400 truncate">ver3 • 大容量Blob保存・分割バックアップ・高速再生対応</p>
+          <p class="text-[11px] text-slate-400 truncate">ver4 • 超省メモリバイナリバックアップ・高速再生対応</p>
         </div>
       </div>
 
@@ -595,7 +595,7 @@
         </section>
 
         <!-- ---------------------------------------------------------------
-             タブ3: アプリ内保存・バックアップ（大容量対応・フォルダ別書き出し対応）
+             タブ3: アプリ内保存・バックアップ（超省メモリ・生バイナリ直結対応）
              --------------------------------------------------------------- -->
         <section id="tab-storage" class="settings-tab-panel hidden space-y-4">
           <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-3">
@@ -624,18 +624,23 @@
             <!-- バックアップ書き出し・読み込みセクション -->
             <div class="pt-3 border-t border-slate-700/80 space-y-2.5">
               <div>
-                <h4 class="font-semibold text-slate-100 text-xs sm:text-sm">バックアップの書き出し・読み込み（端末間移行・大容量対応）</h4>
+                <h4 class="font-semibold text-slate-100 text-xs sm:text-sm">バックアップの書き出し・読み込み（端末間移行・超省メモリバイナリ対応）</h4>
                 <p class="text-[11px] text-slate-400 leading-relaxed">
-                  1ページ・1曲ずつ分割チャンク方式で安全にファイル化するため、大容量データや連続書き出しでもエラーになりません。データ量が多い場合はフォルダ単位での分割書き出しも可能です。
+                  Base64文字列化によるメモリ膨張を廃止し、画像・音楽のバイナリを直接連結する専用形式（<code>.pmfbackup</code>）で安全に書き出します。以前に書き出した <code>.json</code> バックアップの読み込みにも引き続き対応しています。
                 </p>
               </div>
 
               <!-- 書き出し対象範囲の選択（全体 または 特定フォルダ） -->
-              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/70 flex flex-wrap items-center gap-2">
-                <label for="backupExportScopeSelect" class="text-[11px] text-slate-300 shrink-0">書き出し対象:</label>
-                <select id="backupExportScopeSelect" class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-xs">
-                  <option value="ALL">すべてのデータ（全フォルダ ＋ 全音楽）</option>
-                </select>
+              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/70 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <label for="backupExportScopeSelect" class="text-[11px] text-slate-300 shrink-0">書き出し対象:</label>
+                  <select id="backupExportScopeSelect" class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-xs">
+                    <option value="ALL">すべてのデータ（全フォルダ ＋ 全音楽）</option>
+                  </select>
+                </div>
+                <div id="backupEstimatedSizeBadge" class="text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+                  <span>対象アイテム数を集計中...</span>
+                </div>
               </div>
 
               <!-- 書き出し・読み込み進行状況バー -->
@@ -658,7 +663,7 @@
                 <label id="importBackupLabel" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold cursor-pointer transition flex items-center gap-1.5">
                   <span>📥</span>
                   <span>バックアップを読み込む</span>
-                  <input type="file" id="importBackupFileInput" accept=".json,.pmfbackup,application/json" class="hidden">
+                  <input type="file" id="importBackupFileInput" accept=".pmfbackup,.json,application/octet-stream,application/json" class="hidden">
                 </label>
               </div>
 
@@ -714,12 +719,12 @@
              --------------------------------------------------------------- -->
         <section id="tab-readme" class="settings-tab-panel hidden space-y-3 text-xs leading-relaxed">
           <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-2">
-            <h3 class="font-bold text-indigo-300">✅ ver3 で強化した大容量・安定化アーキテクチャ</h3>
+            <h3 class="font-bold text-indigo-300">✅ ver4 で強化した大容量・安定化アーキテクチャ</h3>
             <ul class="list-disc list-inside text-slate-300 space-y-1">
-              <li><strong>完全バイナリ（Blob）保存＆ObjectURL方式：</strong> 画像（PDF変換ページ含む）も音楽ファイルもBase64文字列化による容量膨張・メモリ圧迫を廃止し、元のバイナリ（Blob）のままIndexedDBに保存します。</li>
+              <li><strong>生バイナリ直結バックアップ（<code>.pmfbackup</code>）：</strong> 書き出し時のBase64文字列変換と巨大JSON結合を廃止し、目次ヘッダーの後ろに画像・音楽の生バイナリ（Blob）を直接連結（対応ブラウザではストレージへ直接ストリーム書き込み）するため、iPhone/iPadでもメモリ不足による画面真っ白・強制再起動を防ぎます。</li>
+              <li><strong>完全バイナリ（Blob）保存＆ObjectURL方式：</strong> 画像（PDF変換ページ含む）も音楽ファイルも元のバイナリ（Blob）のままIndexedDBに保存します。</li>
               <li><strong>スマホ・多様な画像形式の確実な取り込み：</strong> 拡張子判定フォールバック・MIMEタイプ補正・デコード検証・複数枚一括トランザクション保存により、画像の取り込み失敗を防ぎ、取り込み後すぐスライドショーへ表示反映します。</li>
               <li><strong>音楽デコーダ保護＆自動リセット：</strong> 再生時のみ短い <code>blob:</code> URLを生成し、曲切替時に即座に <code>URL.revokeObjectURL()</code> で解放。万一のエラー時も <code>audio.load()</code> でリセットするため他の曲の再生に影響しません。</li>
-              <li><strong>チャンク分割バックアップ書き出し・逐次復元：</strong> 巨大な一括 <code>JSON.stringify()</code> を廃止し、1スライド・1曲ずつ小さなBlobパーツとして結合・復元するため、大容量データや連続書き出しでもメモリ不足を起こしません。</li>
             </ul>
           </div>
 
@@ -751,7 +756,7 @@
       }
 
       // -------------------------------------------------------------------
-      // データベース定数（ver1/ver2互換維持 ＋ 音声バイナリ専用ストア audioFiles 追加）
+      // データベース定数（ver1/ver2/ver3互換維持）
       // -------------------------------------------------------------------
       const DB_NAME = 'PdfMusicFusionDB';
       const DB_VERSION = 3;
@@ -994,6 +999,7 @@
         saveToBrowserBtn: document.getElementById('saveToBrowserBtn'),
         loadFromBrowserBtn: document.getElementById('loadFromBrowserBtn'),
         backupExportScopeSelect: document.getElementById('backupExportScopeSelect'),
+        backupEstimatedSizeBadge: document.getElementById('backupEstimatedSizeBadge'),
         backupProgressBox: document.getElementById('backupProgressBox'),
         backupProgressText: document.getElementById('backupProgressText'),
         backupProgressPct: document.getElementById('backupProgressPct'),
@@ -1229,7 +1235,7 @@
       }
 
       // -------------------------------------------------------------------
-      // ユーティリティ：Blob ⇔ DataURL 変換・画像検証（iOS Safari対応）
+      // ユーティリティ：Blob ⇔ DataURL 変換（従来JSON互換用）・画像検証
       // -------------------------------------------------------------------
       function dataUrlToBlob(dataUrl) {
         if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
@@ -1248,23 +1254,6 @@
           bytes[i] = binaryStr.charCodeAt(i);
         }
         return new Blob([bytes], { type: mimeType });
-      }
-
-      function blobToDataUrl(blob) {
-        return new Promise((resolve, reject) => {
-          if (!blob) {
-            resolve('');
-            return;
-          }
-          if (typeof blob === 'string') {
-            resolve(blob);
-            return;
-          }
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result || '');
-          reader.onerror = () => reject(new Error('バイナリ変換に失敗しました'));
-          reader.readAsDataURL(blob);
-        });
       }
 
       function canvasToBlob(canvas, mimeType = 'image/jpeg', quality = 0.88) {
@@ -1292,24 +1281,19 @@
 
       /**
        * 選択された画像ファイルを検証・正規化してブラウザで確実に表示できる Blob に変換する
-       * - file.type が空の場合の MIME 補完
-       * - SVG/GIF はそのまま、その他の静止画はブラウザデコード可否を確認して安全な Blob を返す
        */
       async function normalizeImageFileToBlob(file) {
         const mimeType = (file.type && file.type.startsWith('image/'))
           ? file.type
           : inferImageMimeType(file.name);
 
-        // 元のバイト列を独立した Blob として確保（File 参照の権限失効対策）
         const arrayBuffer = await file.arrayBuffer();
         const rawBlob = new Blob([arrayBuffer], { type: mimeType });
 
-        // SVG や GIF（アニメーション含む）はそのままの形式を優先
         if (mimeType === 'image/svg+xml' || mimeType === 'image/gif') {
           return rawBlob;
         }
 
-        // ブラウザでデコードできるか検証（非対応HEIC等の早期検知）
         const testUrl = URL.createObjectURL(rawBlob);
         try {
           await new Promise((resolve, reject) => {
@@ -1406,7 +1390,7 @@
           { folderId: 'folder-sample-nature', title: 'Sample 03: 夕暮れの丘（架空データ）', c1: '#4c1d95', c2: '#5b21b6', accent: '#c084fc', desc: '下のプレイヤーで音楽を流しながらスライドを楽しめます' },
           { folderId: 'folder-sample-notes', title: 'Sample 04: 静かな図書室（架空データ）', c1: '#0f172a', c2: '#1e293b', accent: '#38bdf8', desc: '画像・音楽ともに省メモリBlob形式で保存され大容量でも快適です' },
           { folderId: 'folder-sample-notes', title: 'Sample 05: 雨上がりの街並み（架空データ）', c1: '#1f2937', c2: '#374151', accent: '#fbbf24', desc: '「設定」から新しいフォルダを作りPDFや画像を追加できます' },
-          { folderId: 'folder-sample-notes', title: 'Sample 06: 星空の記録（架空データ）', c1: '#090d16', c2: '#172554', accent: '#60a5fa', desc: '分割チャンク方式のバックアップで大容量データの移行にも対応しています' },
+          { folderId: 'folder-sample-notes', title: 'Sample 06: 星空の記録（架空データ）', c1: '#090d16', c2: '#172554', accent: '#60a5fa', desc: '生バイナリ直結バックアップでiPhone/iPadでも高速かつ安全に書き出せます' },
         ];
 
         const slideMetas = [];
@@ -1671,7 +1655,6 @@
           await clearResumePdfRecord();
           updatePdfImportProgressUI(false, totalPages, totalPages);
 
-          // 取り込んだページを表示対象およびチェック済みリストへ自動反映
           if (newlyAddedSlideIds.length > 0) {
             newlyAddedSlideIds.forEach((id) => {
               if (!state.checkedSlideIds.includes(id)) state.checkedSlideIds.push(id);
@@ -2168,7 +2151,7 @@
         if ('mediaSession' in navigator) {
           navigator.mediaSession.metadata = new MediaMetadata({
             title: track.title,
-            artist: 'PDFと音楽の融合（ver3）',
+            artist: 'PDFと音楽の融合（ver4）',
             album: 'ローカルプレイリスト'
           });
           navigator.mediaSession.playbackState = state.isMusicPlaying ? 'playing' : 'paused';
@@ -2252,10 +2235,9 @@
           ? state.activeManageFolderId
           : state.folders[0].id;
 
-        const imageEntriesToSave = []; // { id, blob, meta }
+        const imageEntriesToSave = [];
         const failedMessages = [];
 
-        // 画像ファイルが複数ある場合は進捗バーを表示
         const imageFilesOnly = files.filter((f) => {
           const lower = (f.name || '').toLowerCase();
           const isPdf = f.type === 'application/pdf' || lower.endsWith('.pdf');
@@ -2298,7 +2280,6 @@
 
               await executePdfImportJob(jobRecord, file);
             } else if (isImage) {
-              // 画像バイナリの正規化＆ブラウザ表示可能か検証
               const normalizedBlob = await normalizeImageFileToBlob(file);
               const slideId = `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -2324,14 +2305,12 @@
           }
         }
 
-        // 入力値をリセット（同じファイルを連続で選び直せるようにする）
         e.target.value = '';
 
         if (imageEntriesToSave.length > 0) {
           try {
             updateImportProgressUI(true, `データベースへ保存中 (${imageEntriesToSave.length}枚)...`, '', 95);
 
-            // 一括トランザクションで高速かつ確実に IndexedDB へ保存
             await putMultipleSlideImageBlobs(
               imageEntriesToSave.map((item) => ({ id: item.id, blob: item.blob }))
             );
@@ -2348,7 +2327,6 @@
               }
             });
 
-            // サンプルデータだけが表示されていた状態から初めてユーザー画像を追加した場合は、見やすいよう追加画像へフォーカス
             if (state.activeSlideIds.length === addedIds.length) {
               state.currentIndex = 0;
             }
@@ -2943,10 +2921,12 @@
       }
 
       // -------------------------------------------------------------------
-      // 2. 大容量対応・分割チャンク方式のバックアップ書き出し＆読み込み
+      // 2. 超省メモリ・生バイナリ直結バックアップ書き出し＆読み込み（ver4）
+      //    フォーマット構造: [8バイト MAGIC "PMFBIN04"] + [4バイト uint32LE ヘッダー長] + [UTF-8 JSON目次] + [各Blob生データ連結]
+      //    ※ PC Chrome/Edge 等では showSaveFilePicker によるストレージ直接ストリーム書き込みも自動併用
       // -------------------------------------------------------------------
       const BACKUP_FORMAT_MAGIC = 'PDF_MUSIC_FUSION_BACKUP';
-      const BACKUP_FORMAT_VERSION = 3;
+      const BINARY_MAGIC_HEADER = 'PMFBIN04'; // 8 bytes ASCII
 
       function updateBackupProgressUI(visible, text = '', pct = 0) {
         if (!el.backupProgressBox) return;
@@ -2959,6 +2939,26 @@
         const clamped = Math.max(0, Math.min(100, Math.round(pct)));
         el.backupProgressPct.textContent = `${clamped}%`;
         el.backupProgressBar.style.width = `${clamped}%`;
+      }
+
+      function updateBackupScopeInfoBadge() {
+        if (!el.backupEstimatedSizeBadge || !el.backupExportScopeSelect) return;
+        const scope = el.backupExportScopeSelect.value || 'ALL';
+        const targetFolders = scope === 'ALL'
+          ? state.folders
+          : state.folders.filter((f) => f.id === scope);
+        const targetFolderIds = new Set(targetFolders.map((f) => f.id));
+        const targetSlides = state.slides.filter((s) => targetFolderIds.has(s.folderId));
+        const audioFileCount = state.playlist.filter((p) => p.type === 'file').length;
+
+        const heavyHint = targetSlides.length >= 150
+          ? '<span class="text-amber-300">※枚数が多いため、端末の空き容量に余裕を持たせて書き出してください</span>'
+          : '<span class="text-emerald-300/90">省メモリバイナリ直結モード有効</span>';
+
+        el.backupEstimatedSizeBadge.innerHTML = `
+          <span>対象: スライド ${targetSlides.length}枚 ＋ 音楽ファイル ${audioFileCount}曲</span>
+          ${heavyHint}
+        `;
       }
 
       function refreshBackupExportScopeOptions() {
@@ -2975,6 +2975,11 @@
         if (currentVal === 'ALL' || state.folders.some((f) => f.id === currentVal)) {
           el.backupExportScopeSelect.value = currentVal;
         }
+        updateBackupScopeInfoBadge();
+      }
+
+      if (el.backupExportScopeSelect) {
+        el.backupExportScopeSelect.addEventListener('change', updateBackupScopeInfoBadge);
       }
 
       el.exportBackupBtn.addEventListener('click', async () => {
@@ -2983,49 +2988,58 @@
           return;
         }
 
+        const scope = el.backupExportScopeSelect ? el.backupExportScopeSelect.value : 'ALL';
+        const targetFolders = scope === 'ALL'
+          ? state.folders
+          : state.folders.filter((f) => f.id === scope);
+        const targetFolderIds = new Set(targetFolders.map((f) => f.id));
+        const targetSlides = state.slides.filter((s) => targetFolderIds.has(s.folderId));
+        const targetSlideIds = new Set(targetSlides.map((s) => s.id));
+        const targetPlaylist = state.playlist;
+
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const timestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+        const scopeSuffix = scope === 'ALL' ? 'all' : 'folder';
+        const fileName = `pdf-music-backup_${scopeSuffix}_${timestamp}.pmfbackup`;
+
+        // PCブラウザ等で File System Access API が使える場合はストレージへ直接ストリーミング書き込み（RAM消費ほぼゼロ）
+        let fileWritableStream = null;
+        if (typeof window.showSaveFilePicker === 'function') {
+          try {
+            const fileHandle = await window.showSaveFilePicker({
+              suggestedName: fileName,
+              types: [{
+                description: 'PDFと音楽の融合 バックアップファイル',
+                accept: { 'application/octet-stream': ['.pmfbackup'] }
+              }]
+            });
+            fileWritableStream = await fileHandle.createWritable();
+          } catch (pickerErr) {
+            if (pickerErr && pickerErr.name === 'AbortError') {
+              return; // ユーザーが保存ダイアログをキャンセルした場合
+            }
+            fileWritableStream = null; // 非対応・制限環境ではBlob連結方式へ自動フォールバック
+          }
+        }
+
         state.isBackingUp = true;
         el.exportBackupBtn.disabled = true;
-        el.exportBackupBtnLabel.textContent = 'バックアップ作成中...';
+        el.exportBackupBtnLabel.textContent = 'バイナリ書き出し中...';
 
         try {
-          const scope = el.backupExportScopeSelect ? el.backupExportScopeSelect.value : 'ALL';
-          const targetFolders = scope === 'ALL'
-            ? state.folders
-            : state.folders.filter((f) => f.id === scope);
-          const targetFolderIds = new Set(targetFolders.map((f) => f.id));
-          const targetSlides = state.slides.filter((s) => targetFolderIds.has(s.folderId));
-          const targetSlideIds = new Set(targetSlides.map((s) => s.id));
-          const targetPlaylist = state.playlist;
-
           const totalSteps = targetSlides.length + targetPlaylist.length;
           let completedSteps = 0;
 
-          updateBackupProgressUI(true, 'バックアップ準備中...', 0);
+          updateBackupProgressUI(true, 'バイナリ目次を作成中...', 0);
 
           const db = await openAppDB();
-          const chunks = [];
+          const slideManifest = [];
+          const playlistManifest = [];
+          const dataBlobs = [];
+          let currentByteOffset = 0;
 
-          const headerObj = {
-            format: BACKUP_FORMAT_MAGIC,
-            version: BACKUP_FORMAT_VERSION,
-            exportedAt: new Date().toISOString(),
-            scope,
-            settings: {
-              viewMode: state.viewMode,
-              spreadDirection: state.spreadDirection,
-              autoPlay: false,
-              intervalSeconds: state.intervalSeconds,
-              isShuffle: state.isShuffle,
-              volume: state.volume,
-              activeManageFolderId: targetFolders[0]?.id || 'all',
-              activeSlideIds: state.activeSlideIds.filter((id) => targetSlideIds.has(id))
-            },
-            folders: targetFolders.map((f) => ({ id: f.id, name: f.name }))
-          };
-
-          const headerJson = JSON.stringify(headerObj);
-          chunks.push(headerJson.slice(0, -1) + ',"slides":[');
-
+          // 1. スライド画像バイナリの収集（Base64変換なし・生Blobのまま扱う）
           for (let i = 0; i < targetSlides.length; i++) {
             const s = targetSlides[i];
             let imgBlob = memoryFallbackBlobs.get(s.id) || null;
@@ -3039,32 +3053,37 @@
               imgBlob = storableRecordToBlob(imgRecord);
             }
 
-            const dataUrl = await blobToDataUrl(imgBlob);
-            const slideEntry = {
+            const byteLength = imgBlob ? imgBlob.size : 0;
+            slideManifest.push({
               id: s.id,
               folderId: s.folderId,
               title: s.title,
               sourceType: s.sourceType || 'image',
-              dataUrl: dataUrl || ''
-            };
+              mimeType: (imgBlob && imgBlob.type) ? imgBlob.type : 'image/jpeg',
+              offset: currentByteOffset,
+              size: byteLength
+            });
 
-            chunks.push((i > 0 ? ',' : '') + JSON.stringify(slideEntry));
+            if (imgBlob && byteLength > 0) {
+              dataBlobs.push(imgBlob);
+              currentByteOffset += byteLength;
+            }
+            imgBlob = null;
 
             completedSteps++;
-            const pct = totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 100;
-            updateBackupProgressUI(true, `スライド書き出し中 (${i + 1}/${targetSlides.length}枚)...`, pct);
-            if (i % 5 === 4) {
-              await new Promise((r) => setTimeout(r, 10));
+            const pct = totalSteps > 0 ? (completedSteps / totalSteps) * 90 : 90;
+            updateBackupProgressUI(true, `スライドバイナリ準備中 (${i + 1}/${targetSlides.length}枚)...`, pct);
+            if (i % 10 === 9) {
+              await new Promise((r) => setTimeout(r, 5));
             }
           }
 
-          chunks.push('],"playlist":[');
-
+          // 2. 音楽ファイルバイナリの収集（Base64変換なし・生Blobのまま扱う）
           for (let i = 0; i < targetPlaylist.length; i++) {
             const p = targetPlaylist[i];
-            let audioDataUrl = '';
+            let audioBlob = null;
             if (p.type === 'file') {
-              let audioBlob = memoryFallbackAudios.get(p.id) || null;
+              audioBlob = memoryFallbackAudios.get(p.id) || null;
               if (!audioBlob) {
                 const audioRecord = await new Promise((resolve, reject) => {
                   const tx = db.transaction(STORE_AUDIO_FILES, 'readonly');
@@ -3074,53 +3093,109 @@
                 });
                 audioBlob = storableRecordToBlob(audioRecord);
               }
-              audioDataUrl = await blobToDataUrl(audioBlob);
             }
 
-            const trackEntry = {
+            const byteLength = audioBlob ? audioBlob.size : 0;
+            playlistManifest.push({
               id: p.id,
               title: p.title,
               type: p.type,
               ...(typeof p.synthPreset === 'number' ? { synthPreset: p.synthPreset } : {}),
               ...(p.mimeType ? { mimeType: p.mimeType } : {}),
-              ...(p.type === 'file' ? { dataUrl: audioDataUrl } : {})
-            };
+              offset: currentByteOffset,
+              size: byteLength
+            });
 
-            chunks.push((i > 0 ? ',' : '') + JSON.stringify(trackEntry));
+            if (audioBlob && byteLength > 0) {
+              dataBlobs.push(audioBlob);
+              currentByteOffset += byteLength;
+            }
+            audioBlob = null;
 
             completedSteps++;
-            const pct = totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 100;
-            updateBackupProgressUI(true, `音楽書き出し中 (${i + 1}/${targetPlaylist.length}曲)...`, pct);
-            await new Promise((r) => setTimeout(r, 10));
+            const pct = totalSteps > 0 ? (completedSteps / totalSteps) * 90 : 90;
+            updateBackupProgressUI(true, `音楽バイナリ準備中 (${i + 1}/${targetPlaylist.length}曲)...`, pct);
+            await new Promise((r) => setTimeout(r, 5));
           }
 
-          chunks.push(']}');
+          // 3. ヘッダー目次JSONの構築
+          const manifestObj = {
+            format: BACKUP_FORMAT_MAGIC,
+            binaryVersion: 4,
+            exportedAt: new Date().toISOString(),
+            scope,
+            settings: {
+              viewMode: state.viewMode,
+              spreadDirection: state.spreadDirection,
+              autoPlay: false,
+              intervalSeconds: state.intervalSeconds,
+              isShuffle: state.isShuffle,
+              volume: state.volume,
+              activeManageFolderId: targetFolders[0]?.id || 'all',
+              activeSlideIds: state.activeSlideIds.filter((id) => targetSlideIds.has(id))
+            },
+            folders: targetFolders.map((f) => ({ id: f.id, name: f.name })),
+            slides: slideManifest,
+            playlist: playlistManifest
+          };
 
-          const blob = new Blob(chunks, { type: 'application/json' });
-          chunks.length = 0;
+          const encoder = new TextEncoder();
+          const magicBytes = encoder.encode(BINARY_MAGIC_HEADER);
+          const headerJsonBytes = encoder.encode(JSON.stringify(manifestObj));
+          const headerLenBuf = new ArrayBuffer(4);
+          new DataView(headerLenBuf).setUint32(0, headerJsonBytes.byteLength, true);
 
-          const url = URL.createObjectURL(blob);
-          const now = new Date();
-          const pad = (n) => String(n).padStart(2, '0');
-          const timestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
-          const scopeSuffix = scope === 'ALL' ? 'all' : 'folder';
-          const fileName = `pdf-music-backup_${scopeSuffix}_${timestamp}.json`;
+          const totalExportBytes = 8 + 4 + headerJsonBytes.byteLength + currentByteOffset;
 
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = fileName;
-          a.style.display = 'none';
-          document.body.appendChild(a);
-          a.click();
+          if (fileWritableStream) {
+            // ストリーミング直接書き込み（メモリに結合せずストレージへ順次書き込み）
+            updateBackupProgressUI(true, 'ファイルへ直接書き込み中...', 92);
+            await fileWritableStream.write(magicBytes);
+            await fileWritableStream.write(new Uint8Array(headerLenBuf));
+            await fileWritableStream.write(headerJsonBytes);
 
-          setTimeout(() => {
-            try { document.body.removeChild(a); } catch (_) {}
-            URL.revokeObjectURL(url);
-          }, 15000);
+            for (let i = 0; i < dataBlobs.length; i++) {
+              await fileWritableStream.write(dataBlobs[i]);
+              dataBlobs[i] = null;
+              if (i % 10 === 9) {
+                const writePct = 92 + ((i + 1) / dataBlobs.length) * 8;
+                updateBackupProgressUI(true, `ファイルへ直接書き込み中 (${i + 1}/${dataBlobs.length})...`, writePct);
+              }
+            }
+            await fileWritableStream.close();
+            fileWritableStream = null;
+            dataBlobs.length = 0;
 
-          updateBackupProgressUI(false);
-          showMessage(`バックアップファイル「${fileName}」（${formatBytes(blob.size)}）を書き出しました。`, 'success');
+            updateBackupProgressUI(false);
+            showMessage(`バックアップファイル「${fileName}」（${formatBytes(totalExportBytes)}）を直接保存しました。`, 'success');
+          } else {
+            // iOS Safari 等向け：生Blob参照配列をそのまま1つのBlobへ束ねる（文字列変換ゼロで超省メモリ）
+            updateBackupProgressUI(true, 'ダウンロードファイルを生成中...', 96);
+            const finalBlob = new Blob([magicBytes, headerLenBuf, headerJsonBytes, ...dataBlobs], {
+              type: 'application/octet-stream'
+            });
+            dataBlobs.length = 0;
+
+            const url = URL.createObjectURL(finalBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+
+            setTimeout(() => {
+              try { document.body.removeChild(a); } catch (_) {}
+              URL.revokeObjectURL(url);
+            }, 30000);
+
+            updateBackupProgressUI(false);
+            showMessage(`バックアップファイル「${fileName}」（${formatBytes(finalBlob.size)}）を書き出しました。`, 'success');
+          }
         } catch (err) {
+          if (fileWritableStream) {
+            try { await fileWritableStream.abort(); } catch (_) {}
+          }
           updateBackupProgressUI(false);
           showMessage(`バックアップの書き出しに失敗しました: ${err.message}`, 'error');
         } finally {
@@ -3130,13 +3205,46 @@
         }
       });
 
+      // バックアップファイルの種別判定（新バイナリ形式 .pmfbackup または 従来JSON形式）
       async function inspectBackupFileHeader(file) {
         const headSlice = file.slice(0, 65536);
-        const headText = await headSlice.text();
-        if (!headText.includes(`"format":"${BACKUP_FORMAT_MAGIC}"`) && !headText.includes(`"format": "${BACKUP_FORMAT_MAGIC}"`)) {
-          return { valid: false, reason: 'このアプリ専用のバックアップファイルではありません（形式識別子が不一致）。' };
+        const headBuffer = await headSlice.arrayBuffer();
+        const headBytes = new Uint8Array(headBuffer);
+        const decoder = new TextDecoder('utf-8', { fatal: false });
+
+        // 1. 新バイナリ形式（先頭8バイトが "PMFBIN04"）の判定
+        if (headBytes.byteLength >= 12) {
+          const magicStr = decoder.decode(headBytes.subarray(0, 8));
+          if (magicStr === BINARY_MAGIC_HEADER) {
+            const headerLen = new DataView(headBuffer).getUint32(8, true);
+            if (headerLen <= 0 || headerLen > 100 * 1024 * 1024 || 12 + headerLen > file.size) {
+              return { valid: false, reason: 'バイナリバックアップのヘッダー情報が破損しています。' };
+            }
+            const manifestSlice = file.slice(12, 12 + headerLen);
+            const manifestText = await manifestSlice.text();
+            const manifest = JSON.parse(manifestText);
+            if (!manifest || manifest.format !== BACKUP_FORMAT_MAGIC || !Array.isArray(manifest.folders) || !Array.isArray(manifest.slides) || !Array.isArray(manifest.playlist)) {
+              return { valid: false, reason: 'バックアップ目次データの必須項目が不足しています。' };
+            }
+            return {
+              valid: true,
+              kind: 'binary_v4',
+              dataStartOffset: 12 + headerLen,
+              manifest
+            };
+          }
         }
-        return { valid: true };
+
+        // 2. 従来の JSON バックアップ形式（後方互換）の判定
+        const headText = decoder.decode(headBytes);
+        if (headText.includes(`"format":"${BACKUP_FORMAT_MAGIC}"`) || headText.includes(`"format": "${BACKUP_FORMAT_MAGIC}"`)) {
+          return {
+            valid: true,
+            kind: 'legacy_json'
+          };
+        }
+
+        return { valid: false, reason: 'このアプリ専用のバックアップファイルではありません（形式識別子が不一致）。' };
       }
 
       el.importBackupFileInput.addEventListener('change', async (e) => {
@@ -3151,12 +3259,22 @@
           }
 
           state.pendingBackupFile = file;
-          el.backupRestoreSummaryText.textContent =
-            `選択ファイル: ${file.name}（ファイルサイズ: ${formatBytes(file.size)}）`;
+          state.pendingBackupHeader = quickCheck;
+
+          if (quickCheck.kind === 'binary_v4' && quickCheck.manifest) {
+            const m = quickCheck.manifest;
+            el.backupRestoreSummaryText.textContent =
+              `選択ファイル: ${file.name}（${formatBytes(file.size)} / フォルダ: ${m.folders.length}件・スライド: ${m.slides.length}枚・音楽: ${m.playlist.length}曲）`;
+          } else {
+            el.backupRestoreSummaryText.textContent =
+              `選択ファイル: ${file.name}（ファイルサイズ: ${formatBytes(file.size)} / 従来JSON形式）`;
+          }
+
           el.backupRestoreConfirmBox.classList.remove('hidden');
           showMessage('バックアップファイルを認識しました。下の確認ボタンから復元を実行してください。', 'info');
         } catch (err) {
           state.pendingBackupFile = null;
+          state.pendingBackupHeader = null;
           el.backupRestoreConfirmBox.classList.add('hidden');
           showMessage(`${err.message}（既存データは変更されていません）`, 'error');
         }
@@ -3164,12 +3282,14 @@
 
       el.cancelRestoreBackupBtn.addEventListener('click', () => {
         state.pendingBackupFile = null;
+        state.pendingBackupHeader = null;
         el.backupRestoreConfirmBox.classList.add('hidden');
         showMessage('バックアップの復元をキャンセルしました。既存データはそのまま保持されています。', 'info');
       });
 
       el.confirmRestoreBackupBtn.addEventListener('click', async () => {
         const file = state.pendingBackupFile;
+        const headerInfo = state.pendingBackupHeader;
         if (!file) {
           el.backupRestoreConfirmBox.classList.add('hidden');
           return;
@@ -3179,6 +3299,91 @@
         updateBackupProgressUI(true, 'バックアップファイルを解析中...', 5);
 
         try {
+          const db = await openAppDB();
+
+          // ---------------------------------------------------------------
+          // パターンA: 新バイナリ形式（file.slice で1枚ずつ切り出して超省メモリ復元）
+          // ---------------------------------------------------------------
+          if (headerInfo && headerInfo.kind === 'binary_v4' && headerInfo.manifest) {
+            const manifest = headerInfo.manifest;
+            const baseOffset = headerInfo.dataStartOffset;
+            const totalItems = manifest.slides.length + manifest.playlist.length;
+            let processedItems = 0;
+
+            clearAllSlideObjectUrlCache();
+            memoryFallbackBlobs.clear();
+            memoryFallbackAudios.clear();
+
+            await new Promise((resolve, reject) => {
+              const tx = db.transaction([STORE_APP_DATA, STORE_SLIDE_IMAGES, STORE_AUDIO_FILES, STORE_PDF_RESUME], 'readwrite');
+              tx.objectStore(STORE_APP_DATA).clear();
+              tx.objectStore(STORE_SLIDE_IMAGES).clear();
+              tx.objectStore(STORE_AUDIO_FILES).clear();
+              tx.objectStore(STORE_PDF_RESUME).clear();
+              tx.oncomplete = () => resolve();
+              tx.onerror = () => reject(tx.error);
+            });
+
+            const lightweightSlides = [];
+            for (let i = 0; i < manifest.slides.length; i++) {
+              const s = manifest.slides[i];
+              if (typeof s.size === 'number' && s.size > 0) {
+                const start = baseOffset + s.offset;
+                const end = start + s.size;
+                if (end > file.size) {
+                  throw new Error(`スライド「${s.title}」のデータ領域が不足しています（ファイルが途中で切れています）。`);
+                }
+                const imgBlob = file.slice(start, end, s.mimeType || 'image/jpeg');
+                await putSlideImageBlob(s.id, imgBlob);
+              }
+              lightweightSlides.push({
+                id: s.id,
+                folderId: s.folderId,
+                title: s.title,
+                sourceType: s.sourceType || 'image'
+              });
+
+              processedItems++;
+              const pct = totalItems > 0 ? 10 + (processedItems / totalItems) * 85 : 95;
+              updateBackupProgressUI(true, `スライド復元中 (${i + 1}/${manifest.slides.length}枚)...`, pct);
+              if (i % 8 === 7) {
+                await new Promise((r) => setTimeout(r, 5));
+              }
+            }
+
+            const lightweightPlaylist = [];
+            for (let i = 0; i < manifest.playlist.length; i++) {
+              const p = manifest.playlist[i];
+              if (p.type === 'file' && typeof p.size === 'number' && p.size > 0) {
+                const start = baseOffset + p.offset;
+                const end = start + p.size;
+                if (end > file.size) {
+                  throw new Error(`音楽「${p.title}」のデータ領域が不足しています（ファイルが途中で切れています）。`);
+                }
+                const audioBlob = file.slice(start, end, p.mimeType || 'audio/mpeg');
+                await putAudioFileBlob(p.id, audioBlob);
+              }
+              lightweightPlaylist.push({
+                id: p.id,
+                title: p.title,
+                type: p.type,
+                ...(typeof p.synthPreset === 'number' ? { synthPreset: p.synthPreset } : {}),
+                ...(p.mimeType ? { mimeType: p.mimeType } : {})
+              });
+
+              processedItems++;
+              const pct = totalItems > 0 ? 10 + (processedItems / totalItems) * 85 : 95;
+              updateBackupProgressUI(true, `音楽復元中 (${i + 1}/${manifest.playlist.length}曲)...`, pct);
+              await new Promise((r) => setTimeout(r, 5));
+            }
+
+            await finalizeRestoredBackupState(manifest, lightweightSlides, lightweightPlaylist);
+            return;
+          }
+
+          // ---------------------------------------------------------------
+          // パターンB: 従来 JSON バックアップ形式（ver3以前との後方互換）
+          // ---------------------------------------------------------------
           const text = await file.text();
           let payload;
           try {
@@ -3191,9 +3396,12 @@
             throw new Error('バックアップデータの必須項目が不足しています。');
           }
 
-          const db = await openAppDB();
           const totalItems = payload.slides.length + payload.playlist.length;
           let processedItems = 0;
+
+          clearAllSlideObjectUrlCache();
+          memoryFallbackBlobs.clear();
+          memoryFallbackAudios.clear();
 
           await new Promise((resolve, reject) => {
             const tx = db.transaction([STORE_APP_DATA, STORE_SLIDE_IMAGES, STORE_AUDIO_FILES, STORE_PDF_RESUME], 'readwrite');
@@ -3254,52 +3462,10 @@
             await new Promise((r) => setTimeout(r, 10));
           }
 
-          pauseCurrentTrack();
-          resetHtmlAudioElement();
-          clearAllSlideObjectUrlCache();
-          state.pendingResumeJob = null;
-          el.resumeImportOverlay.classList.add('hidden');
-
-          const s = payload.settings || {};
-          state.folders = payload.folders.map((f) => ({ id: f.id, name: f.name }));
-          state.slides = lightweightSlides;
-          state.playlist = lightweightPlaylist;
-          state.viewMode = s.viewMode === 'spread' ? 'spread' : 'single';
-          state.spreadDirection = s.spreadDirection === 'rtl' ? 'rtl' : 'ltr';
-          state.autoPlay = false;
-          state.intervalSeconds = Math.max(1, Math.min(300, Number(s.intervalSeconds) || 5));
-          state.isShuffle = Boolean(s.isShuffle);
-          state.volume = typeof s.volume === 'number' ? Math.max(0, Math.min(1, s.volume)) : 0.7;
-
-          const validSlideIds = new Set(state.slides.map((item) => item.id));
-          state.activeSlideIds = Array.isArray(s.activeSlideIds)
-            ? s.activeSlideIds.filter((id) => validSlideIds.has(id))
-            : [];
-          state.checkedSlideIds = [...state.activeSlideIds];
-          state.activeManageFolderId = (s.activeManageFolderId === 'all' || state.folders.some((f) => f.id === s.activeManageFolderId))
-            ? s.activeManageFolderId
-            : (state.folders[0]?.id || 'all');
-          state.currentIndex = 0;
-          state.currentTrackIndex = 0;
-
-          await persistMetadataAndSettings(false);
-
-          state.pendingBackupFile = null;
-          el.backupRestoreConfirmBox.classList.add('hidden');
-          el.intervalSecondsInput.value = state.intervalSeconds;
-
-          updateViewModeUI();
-          updateVolume(state.volume);
-          updateMusicUI();
-          syncAutoPlayTimer();
-          renderSlideManageList();
-          renderPlaylistManageList();
-          updateStorageSummary();
-          updateBackupProgressUI(false);
-
-          showMessage(`バックアップの復元が完了しました（フォルダ: ${state.folders.length}件 / スライド: ${state.slides.length}枚 / 音楽: ${state.playlist.length}曲）。`, 'success');
+          await finalizeRestoredBackupState(payload, lightweightSlides, lightweightPlaylist);
         } catch (err) {
           state.pendingBackupFile = null;
+          state.pendingBackupHeader = null;
           el.backupRestoreConfirmBox.classList.add('hidden');
           updateBackupProgressUI(false);
           showMessage(`バックアップの復元に失敗しました（${err.message}）。`, 'error');
@@ -3307,6 +3473,54 @@
           el.confirmRestoreBackupBtn.disabled = false;
         }
       });
+
+      async function finalizeRestoredBackupState(payload, lightweightSlides, lightweightPlaylist) {
+        pauseCurrentTrack();
+        resetHtmlAudioElement();
+        clearAllSlideObjectUrlCache();
+        state.pendingResumeJob = null;
+        el.resumeImportOverlay.classList.add('hidden');
+
+        const s = payload.settings || {};
+        state.folders = payload.folders.map((f) => ({ id: f.id, name: f.name }));
+        state.slides = lightweightSlides;
+        state.playlist = lightweightPlaylist;
+        state.viewMode = s.viewMode === 'spread' ? 'spread' : 'single';
+        state.spreadDirection = s.spreadDirection === 'rtl' ? 'rtl' : 'ltr';
+        state.autoPlay = false;
+        state.intervalSeconds = Math.max(1, Math.min(300, Number(s.intervalSeconds) || 5));
+        state.isShuffle = Boolean(s.isShuffle);
+        state.volume = typeof s.volume === 'number' ? Math.max(0, Math.min(1, s.volume)) : 0.7;
+
+        const validSlideIds = new Set(state.slides.map((item) => item.id));
+        state.activeSlideIds = Array.isArray(s.activeSlideIds)
+          ? s.activeSlideIds.filter((id) => validSlideIds.has(id))
+          : [];
+        state.checkedSlideIds = [...state.activeSlideIds];
+        state.activeManageFolderId = (s.activeManageFolderId === 'all' || state.folders.some((f) => f.id === s.activeManageFolderId))
+          ? s.activeManageFolderId
+          : (state.folders[0]?.id || 'all');
+        state.currentIndex = 0;
+        state.currentTrackIndex = 0;
+
+        await persistMetadataAndSettings(false);
+
+        state.pendingBackupFile = null;
+        state.pendingBackupHeader = null;
+        el.backupRestoreConfirmBox.classList.add('hidden');
+        el.intervalSecondsInput.value = state.intervalSeconds;
+
+        updateViewModeUI();
+        updateVolume(state.volume);
+        updateMusicUI();
+        syncAutoPlayTimer();
+        renderSlideManageList();
+        renderPlaylistManageList();
+        updateStorageSummary();
+        updateBackupProgressUI(false);
+
+        showMessage(`バックアップの復元が完了しました（フォルダ: ${state.folders.length}件 / スライド: ${state.slides.length}枚 / 音楽: ${state.playlist.length}曲）。`, 'success');
+      }
 
       async function updateStorageSummary() {
         el.storageCountsDetail.textContent = `フォルダ: ${state.folders.length}件 / スライド: ${state.slides.length}件（表示選択中: ${getActiveSlides().length}枚） / 音楽: ${state.playlist.length}曲`;
