@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PDFと音楽の融合（ver5）</title>
+  <title>PDFと音楽の融合（ver6）</title>
   <!-- Tailwind CSS の読み込み -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans JP -->
@@ -89,43 +89,40 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">PDFと音楽の融合</h1>
-          <p class="text-[11px] text-slate-400 truncate">ver5 • 数千枚対応ページ送りUI・3種バックアップ・原寸バイナリ保持</p>
+          <p class="text-[11px] text-slate-400 truncate">ver6 • 先読みプリフェッチ・直接ページジャンプ・音楽フェード＆おやすみタイマー</p>
         </div>
       </div>
 
-      <!-- クイック操作＆設定ボタン -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <!-- スライドデータ選択 クイックボタン -->
+      <!-- クイック操作ボタン群（タップ領域確保のため十分なパディング） -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- 表示データ選択ボタン -->
         <button id="quickSelectDataBtn" type="button"
-          class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5"
-          title="表示するフォルダや画像を選択">
+          class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs font-medium border border-slate-700 flex items-center gap-1.5 transition"
+          title="表示するフォルダ・画像・PDFを選択">
           <span>📂</span>
           <span>データ選択</span>
         </button>
 
-        <!-- 1枚 / 見開き クイック切替ボタン -->
+        <!-- 1枚 / 見開き 切り替え -->
         <button id="quickViewModeBtn" type="button"
-          class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5"
+          class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs font-medium border border-slate-700 flex items-center gap-1.5 transition"
           title="1枚表示と見開き表示を切り替え">
           <span id="quickViewModeIcon">📄</span>
           <span id="quickViewModeLabel">1枚表示</span>
         </button>
 
-        <!-- 自動送り クイック切替ボタン -->
+        <!-- スライドショー自動送り ON / OFF -->
         <button id="quickAutoPlayBtn" type="button"
-          class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5"
-          title="スライドの自動再生を切り替え">
+          class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs font-medium border border-slate-700 flex items-center gap-1.5 transition"
+          title="自動スライド切り替えの開始・停止">
           <span id="quickAutoPlayDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
           <span id="quickAutoPlayLabel">自動OFF</span>
         </button>
 
-        <!-- 設定ボタン -->
+        <!-- 設定・データ管理モーダルを開く -->
         <button id="openSettingsBtn" type="button"
-          class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow transition flex items-center gap-1.5">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
+          class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-xs font-semibold text-white shadow-sm flex items-center gap-1.5 transition">
+          <span>⚙️</span>
           <span>設定</span>
         </button>
       </div>
@@ -133,7 +130,7 @@
   </header>
 
   <!-- =====================================================================
-       2. エラー・ステータス通知エリア（alert()の代わりに使用）
+       2. 状態・エラー通知バナー（alert()の代替UI）
        ===================================================================== -->
   <div id="statusBannerContainer" class="w-full max-w-6xl mx-auto px-3 pt-2 hidden">
     <div id="statusBanner" class="rounded-xl p-3 text-xs sm:text-sm flex items-start justify-between gap-2 border">
@@ -259,33 +256,61 @@
       </div>
     </div>
 
-    <!-- スライド操作バー（前へ・ページ情報・次へ） -->
-    <div class="w-full mt-2.5 flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl p-2">
-      <button id="prevSlideBtn" type="button"
-        class="px-3 sm:px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs sm:text-sm font-medium transition flex items-center gap-1 shrink-0">
-        <span>◀</span>
-        <span>前へ</span>
-      </button>
-
-      <div class="text-center min-w-0 px-1">
-        <div id="slidePageIndicator" class="text-xs sm:text-sm font-semibold text-slate-100 truncate">
-          読み込み中...
-        </div>
-        <div id="slideTitleIndicator" class="text-[11px] text-slate-400 truncate">
-          データを確認しています
-        </div>
+    <!-- スライド操作バー（シークスライダー・前へ・ページ情報＆直接ジャンプ・次へ） -->
+    <div class="w-full mt-2.5 bg-slate-900/80 border border-slate-800 rounded-xl p-2 space-y-1.5">
+      <!-- シークスライダー（ページ高速移動） -->
+      <div class="w-full flex items-center gap-2 px-1">
+        <span class="text-[10px] text-slate-400 shrink-0">1</span>
+        <input id="slideSeekSlider" type="range" min="1" max="1" value="1" aria-label="ページシークスライダー"
+          class="w-full accent-indigo-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg">
+        <span id="slideSeekMaxLabel" class="text-[10px] text-slate-400 shrink-0">1</span>
       </div>
 
-      <button id="nextSlideBtn" type="button"
-        class="px-3 sm:px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs sm:text-sm font-medium transition flex items-center gap-1 shrink-0">
-        <span>次へ</span>
-        <span>▶</span>
-      </button>
+      <div class="flex items-center justify-between gap-2">
+        <button id="prevSlideBtn" type="button"
+          class="px-3 sm:px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs sm:text-sm font-medium transition flex items-center gap-1 shrink-0">
+          <span>◀</span>
+          <span>前へ</span>
+        </button>
+
+        <div class="text-center min-w-0 px-1 flex-1">
+          <!-- クリックで直接ページ番号ジャンプ入力を開ける表示ボタン -->
+          <button id="slidePageIndicatorBtn" type="button" title="クリックしてページ番号へ直接ジャンプ"
+            class="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-lg hover:bg-slate-800/90 text-xs sm:text-sm font-semibold text-slate-100 truncate max-w-full transition">
+            <span id="slidePageIndicator" class="truncate">読み込み中...</span>
+            <span class="text-[10px] text-indigo-400 shrink-0">🔢</span>
+          </button>
+
+          <!-- 直接ページ番号入力フォーム（クリック時に展開） -->
+          <div id="directPageJumpBox" class="hidden flex items-center justify-center gap-1.5 py-0.5">
+            <input id="directPageJumpInput" type="number" min="1" value="1" placeholder="ページ"
+              class="w-20 px-2 py-1 rounded bg-slate-950 border border-indigo-500 text-white text-xs text-center">
+            <button id="confirmPageJumpBtn" type="button"
+              class="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">
+              移動
+            </button>
+            <button id="cancelPageJumpBtn" type="button"
+              class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
+              ✕
+            </button>
+          </div>
+
+          <div id="slideTitleIndicator" class="text-[11px] text-slate-400 truncate">
+            データを確認しています
+          </div>
+        </div>
+
+        <button id="nextSlideBtn" type="button"
+          class="px-3 sm:px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs sm:text-sm font-medium transition flex items-center gap-1 shrink-0">
+          <span>次へ</span>
+          <span>▶</span>
+        </button>
+      </div>
     </div>
   </main>
 
   <!-- =====================================================================
-       4. フッター：常駐音楽プレイヤー（Blob ObjectURL・大容量＆バックグラウンド対応）
+       4. フッター：常駐音楽プレイヤー（Blob ObjectURL・フェード＆おやすみタイマー対応）
        ===================================================================== -->
   <footer class="w-full bg-slate-900 border-t border-slate-800 px-3 py-2.5 sticky bottom-0 z-30">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
@@ -318,9 +343,14 @@
               テスト音源 1: 朝霧のピアノ風ループ
             </p>
           </div>
-          <p id="currentTrackSub" class="text-[11px] text-slate-400 truncate">
-            プレイリスト順再生 • バックグラウンド対応
-          </p>
+          <div class="flex items-center gap-1.5 min-w-0">
+            <p id="currentTrackSub" class="text-[11px] text-slate-400 truncate">
+              プレイリスト順再生 • バックグラウンド対応
+            </p>
+            <span id="sleepTimerFooterBadge" class="hidden px-1.5 py-0.2 rounded bg-indigo-950 border border-indigo-500/60 text-indigo-300 text-[10px] font-semibold shrink-0">
+              💤 残り 00:00
+            </span>
+          </div>
         </div>
 
         <!-- シャッフルクイックボタン -->
@@ -588,16 +618,44 @@
               </label>
             </div>
 
-            <!-- ランダム再生切替 -->
+            <!-- ランダム再生切替（全曲一巡保証） -->
             <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/70">
               <div>
-                <div class="text-xs font-semibold text-slate-100">ランダム再生（シャッフル補助）</div>
-                <div class="text-[11px] text-slate-400">次の曲へ進む際、重複を避けてランダムに選曲します</div>
+                <div class="text-xs font-semibold text-slate-100">ランダム再生（全曲一巡シャッフル）</div>
+                <div class="text-[11px] text-slate-400">未再生の曲からランダム選曲し、全曲一巡するまで同じ曲を繰り返しません</div>
               </div>
               <label class="inline-flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" id="shuffleCheckbox" class="w-4 h-4 accent-emerald-500 rounded">
                 <span class="text-xs font-semibold text-emerald-300">ランダムON</span>
               </label>
+            </div>
+
+            <!-- フェードイン・フェードアウト＆おやすみタイマー設定 -->
+            <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/70 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-semibold text-slate-100">滑らかな音量フェード（フェードイン・フェードアウト）</div>
+                  <div class="text-[11px] text-slate-400">再生開始・停止・曲送り時に約0.6秒かけて音量を自然に変化させます</div>
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" id="audioFadeCheckbox" checked class="w-4 h-4 accent-emerald-500 rounded">
+                  <span class="text-xs font-semibold text-emerald-300">フェードON</span>
+                </label>
+              </div>
+
+              <div class="pt-2 border-t border-slate-800 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs font-semibold text-slate-100">💤 おやすみタイマー（自動フェードアウト停止）</div>
+                  <span id="sleepTimerSettingsStatus" class="text-[11px] text-indigo-300 font-semibold">タイマー未設定</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-sleep-min="15" class="sleep-timer-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">15分後</button>
+                  <button type="button" data-sleep-min="30" class="sleep-timer-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">30分後</button>
+                  <button type="button" data-sleep-min="45" class="sleep-timer-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">45分後</button>
+                  <button type="button" data-sleep-min="60" class="sleep-timer-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">60分後</button>
+                  <button type="button" id="cancelSleepTimerBtn" class="hidden px-2.5 py-1 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-800 text-xs text-rose-200">解除</button>
+                </div>
+              </div>
             </div>
 
             <!-- プレイリスト一覧 -->
@@ -752,12 +810,12 @@
              --------------------------------------------------------------- -->
         <section id="tab-readme" class="settings-tab-panel hidden space-y-3 text-xs leading-relaxed">
           <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3 space-y-2">
-            <h3 class="font-bold text-indigo-300">✅ ver5 で強化した数千枚・数十曲対応アーキテクチャ</h3>
+            <h3 class="font-bold text-indigo-300">✅ ver6 で強化した数千枚・数十曲対応アーキテクチャ</h3>
             <ul class="list-disc list-inside text-slate-300 space-y-1">
-              <li><strong>画像の原寸・無劣化バイナリ保持：</strong> 許可なく画像の自動リサイズや圧縮を一切行わず、取り込んだ元の画像データ（Blob）の解像度・画質を完全に維持して保存・書き出しを行います。</li>
-              <li><strong>3パターンのバックアップ分離出力：</strong> 「画像と音楽すべて」「画像のみ（全フォルダまたは特定フォルダ）」「音楽のみ」の3種類を独立して書き出し・復元可能。音楽のみ復元時は既存の画像フォルダを保持したまま音楽だけを更新します。</li>
-              <li><strong>UI描画負荷の軽減（100件ページネーション）：</strong> フォルダ内に数千枚の画像が入っていても設定画面が重くならないよう、一覧描画を100件単位のページ送り方式に最適化しています。</li>
-              <li><strong>大容量注意喚起しきい値の引き上げ：</strong> 1,000枚以上の書き出し時にのみ空き容量の案内を表示し、数百枚規模の運用で不要な注意表示が出ないよう調整しました。</li>
+              <li><strong>前後ページ先読みプリフェッチ：</strong> 表示中ページの前後スライドをバックグラウンドで先読みキャッシュし、高速ページ送り時のちらつき・待ち時間を解消しています。</li>
+              <li><strong>ページ番号直接ジャンプ＆シークスライダー：</strong> 数千枚のスライドでも操作バーのスライダーや番号入力から目的のページへ瞬時に移動できます。</li>
+              <li><strong>全曲一巡保証シャッフル＆フェード・おやすみタイマー：</strong> 未再生曲から重複なく選曲し、曲の開始・停止時の自然なフェードや指定時間後の自動停止に対応しました。</li>
+              <li><strong>画像の原寸・無劣化バイナリ保持＆3種バックアップ：</strong> 画像の自動縮小や圧縮を行わず、「画像と音楽すべて」「画像のみ」「音楽のみ」の3パターンで書き出し・復元が可能です。</li>
             </ul>
           </div>
 
@@ -789,150 +847,84 @@
       }
 
       // -------------------------------------------------------------------
-      // データベース定数（ver1〜ver4互換維持）
+      // 定数・データベース定義・メモリキャッシュ
       // -------------------------------------------------------------------
-      const DB_NAME = 'PdfMusicFusionDB';
-      const DB_VERSION = 3;
-      const STORE_APP_DATA = 'appData';         // フォルダ・軽量スライド一覧・軽量プレイリストメタデータ
-      const STORE_SLIDE_IMAGES = 'slideImages'; // スライド画像本体（原寸Blob）
-      const STORE_AUDIO_FILES = 'audioFiles';   // 音楽ファイル本体（原寸Blob）
-      const STORE_PDF_RESUME = 'pdfResume';     // PDF一括取り込みの一時保存・途中再開用
-      const SETTINGS_KEY = 'pdfMusicFusionSettings_v1';
-      const RESUME_RECORD_KEY = 'activePdfJob';
+      const SETTINGS_KEY = 'pdf_music_fusion_settings_v6';
+      const DB_NAME = 'PdfMusicFusionDB_v6';
+      const DB_VERSION = 1;
+      const STORE_APP_DATA = 'appData';
+      const STORE_SLIDE_IMAGES = 'slideImages';
+      const STORE_AUDIO_FILES = 'audioFiles';
+      const STORE_PDF_RESUME = 'pdfResume';
+      const RESUME_RECORD_KEY = 'current_job';
+      const MANAGE_LIST_PAGE_SIZE = 100;
+      const HEAVY_SLIDE_WARN_THRESHOLD = 1000;
+      const MAX_SLIDE_OBJECT_URL_CACHE = 40;
 
-      // UI描画負荷軽減・容量警告定数（ver5）
-      const MANAGE_LIST_PAGE_SIZE = 100;        // 設定画面の一覧は100件ずつ描画
-      const HEAVY_SLIDE_WARN_THRESHOLD = 1000;  // 1,000枚以上で空き容量注意を表示
+      let dbInstance = null;
+      const slideObjectUrlCache = new Map();
+      const prefetchInFlight = new Set();
+      const memoryFallbackBlobs = new Map();
+      const memoryFallbackAudios = new Map();
 
-      // -------------------------------------------------------------------
-      // 状態管理（State）
-      // -------------------------------------------------------------------
-      const state = {
-        folders: [],               // { id, name }
-        slides: [],                // { id, folderId, title, sourceType, importJobId?, pageNum? }
-        activeManageFolderId: '',  // 設定画面で現在開いているフォルダID（または 'all'）
-        manageListPage: 1,         // 設定画面のスライド一覧ページ番号（1始まり）
-        checkedSlideIds: [],       // 設定画面でチェック中のスライドID配列
-        activeSlideIds: [],        // 現在スライドショーに表示対象として確定されたスライドID配列
-        currentIndex: 0,           // activeSlideIds 内の現在表示開始インデックス
-        viewMode: 'single',        // 'single' (1枚) | 'spread' (見開き2枚)
-        spreadDirection: 'ltr',    // 'ltr' (左→右) | 'rtl' (右→左)
-        autoPlay: false,           // 自動送り ON/OFF
-        intervalSeconds: 5,        // 自動送り間隔（秒）
-        autoElapsedMs: 0,          // 自動送り経過ミリ秒
-        hasEnteredNativeFullscreen: false,
-
-        // PDF取り込み・再開制御用
-        isImportingPdf: false,
-        pendingResumeJob: null,
-
-        // バックアップ処理・3パターン選択・復元確認用
-        backupExportMode: 'ALL',   // 'ALL' (画像と音楽すべて) | 'IMAGES_ONLY' (画像のみ) | 'AUDIO_ONLY' (音楽のみ)
-        isBackingUp: false,
-        pendingBackupFile: null,
-        pendingBackupHeader: null,
-
-        // 音楽関連（軽量メタデータのみ保持）
-        playlist: [],              // { id, title, type: 'synth'|'file', synthPreset?: number, mimeType?: string }
-        currentTrackIndex: 0,
-        isMusicPlaying: false,
-        isShuffle: false,
-        volume: 0.7,
-        isMuted: false,
-        playedHistory: [],
-      };
-
-      // メモリ上限付きLRU風 ObjectURL キャッシュ
-      const MAX_IMAGE_CACHE_SIZE = 12;
-      const slideObjectUrlCache = new Map(); // slideId -> objectUrl
-      // IndexedDBフォールバック用メモリマップ
-      const memoryFallbackBlobs = new Map(); // slideId -> Blob
-      const memoryFallbackAudios = new Map(); // trackId -> Blob
-
-      function setCachedSlideObjectUrl(slideId, objectUrl) {
-        if (!slideId || !objectUrl) return;
-        if (slideObjectUrlCache.has(slideId)) {
-          const oldUrl = slideObjectUrlCache.get(slideId);
-          if (oldUrl && oldUrl.startsWith('blob:') && oldUrl !== objectUrl) {
-            URL.revokeObjectURL(oldUrl);
-          }
-          slideObjectUrlCache.delete(slideId);
-        }
-        slideObjectUrlCache.set(slideId, objectUrl);
-        while (slideObjectUrlCache.size > MAX_IMAGE_CACHE_SIZE) {
-          const oldestKey = slideObjectUrlCache.keys().next().value;
-          const oldestUrl = slideObjectUrlCache.get(oldestKey);
-          if (oldestUrl && oldestUrl.startsWith('blob:')) {
-            URL.revokeObjectURL(oldestUrl);
-          }
-          slideObjectUrlCache.delete(oldestKey);
-        }
-      }
-
-      function removeCachedSlideObjectUrl(slideId) {
-        if (slideObjectUrlCache.has(slideId)) {
-          const url = slideObjectUrlCache.get(slideId);
-          if (url && url.startsWith('blob:')) {
-            URL.revokeObjectURL(url);
-          }
-          slideObjectUrlCache.delete(slideId);
-        }
-      }
-
-      function clearAllSlideObjectUrlCache() {
-        for (const url of slideObjectUrlCache.values()) {
-          if (url && url.startsWith('blob:')) {
-            URL.revokeObjectURL(url);
-          }
-        }
-        slideObjectUrlCache.clear();
-      }
-
-      // 現在スライドショーに表示対象として選択されているスライドメタデータ一覧を取得
-      function getActiveSlides() {
-        if (!Array.isArray(state.activeSlideIds) || state.activeSlideIds.length === 0) {
-          return [];
-        }
-        const slideMap = new Map(state.slides.map((s) => [s.id, s]));
-        return state.activeSlideIds
-          .map((id) => slideMap.get(id))
-          .filter(Boolean);
-      }
-
-      // タイマー・オーディオ制御用参照
-      let autoPlayTimerId = null;
       let renderGeneration = 0;
-      let musicPlayGeneration = 0;
-      let currentAudioObjectUrl = null;
+      let autoPlayTimerId = null;
+
+      // 音楽エンジン用変数
       const htmlAudio = new Audio();
-      htmlAudio.preload = 'metadata';
-
-      function revokeCurrentAudioObjectUrl() {
-        if (currentAudioObjectUrl) {
-          try { URL.revokeObjectURL(currentAudioObjectUrl); } catch (_) {}
-          currentAudioObjectUrl = null;
-        }
-      }
-
-      function resetHtmlAudioElement() {
-        try {
-          htmlAudio.pause();
-          htmlAudio.removeAttribute('src');
-          htmlAudio.load();
-        } catch (_) {}
-        revokeCurrentAudioObjectUrl();
-      }
-
-      // Web Audio API シンセサイザー音源用
+      htmlAudio.preload = 'auto';
+      let currentAudioObjectUrl = null;
       let audioCtx = null;
       let masterGainNode = null;
       let synthIntervalId = null;
       let synthStep = 0;
+      let audioFadeRafId = null;
+      let musicPlayGeneration = 0;
+      let sleepTimerIntervalId = null;
 
-      // -------------------------------------------------------------------
-      // DOM要素の取得
-      // -------------------------------------------------------------------
+      // アプリケーション状態
+      const state = {
+        folders: [],
+        slides: [],
+        playlist: [],
+        activeManageFolderId: 'all',
+        manageListPage: 1,
+        checkedSlideIds: [],
+        activeSlideIds: [],
+        currentIndex: 0,
+        viewMode: 'single',
+        spreadDirection: 'ltr',
+        autoPlay: false,
+        intervalSeconds: 5,
+        autoElapsedMs: 0,
+        hasEnteredNativeFullscreen: false,
+        currentTrackIndex: 0,
+        isMusicPlaying: false,
+        isShuffle: false,
+        audioFadeEnabled: true,
+        sleepTimerEndTime: 0,
+        volume: 0.7,
+        isMuted: false,
+        playedHistory: [],
+        isImportingPdf: false,
+        pendingResumeJob: null,
+        isBackingUp: false,
+        backupExportMode: 'ALL',
+        pendingBackupFile: null,
+        pendingBackupHeader: null
+      };
+
+      // DOM要素参照マップ
       const el = {
+        quickSelectDataBtn: document.getElementById('quickSelectDataBtn'),
+        quickViewModeBtn: document.getElementById('quickViewModeBtn'),
+        quickViewModeIcon: document.getElementById('quickViewModeIcon'),
+        quickViewModeLabel: document.getElementById('quickViewModeLabel'),
+        quickAutoPlayBtn: document.getElementById('quickAutoPlayBtn'),
+        quickAutoPlayDot: document.getElementById('quickAutoPlayDot'),
+        quickAutoPlayLabel: document.getElementById('quickAutoPlayLabel'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+
         statusBannerContainer: document.getElementById('statusBannerContainer'),
         statusBanner: document.getElementById('statusBanner'),
         statusBannerIcon: document.getElementById('statusBannerIcon'),
@@ -944,35 +936,36 @@
         pdfImportFileNameLabel: document.getElementById('pdfImportFileNameLabel'),
         pdfImportProgressBar: document.getElementById('pdfImportProgressBar'),
 
+        autoProgressBar: document.getElementById('autoProgressBar'),
+        viewerStage: document.getElementById('viewerStage'),
         resumeImportOverlay: document.getElementById('resumeImportOverlay'),
         resumeImportDetailText: document.getElementById('resumeImportDetailText'),
         resumeImportBtn: document.getElementById('resumeImportBtn'),
         discardResumeImportBtn: document.getElementById('discardResumeImportBtn'),
 
-        quickSelectDataBtn: document.getElementById('quickSelectDataBtn'),
-        quickViewModeBtn: document.getElementById('quickViewModeBtn'),
-        quickViewModeIcon: document.getElementById('quickViewModeIcon'),
-        quickViewModeLabel: document.getElementById('quickViewModeLabel'),
-        quickAutoPlayBtn: document.getElementById('quickAutoPlayBtn'),
-        quickAutoPlayDot: document.getElementById('quickAutoPlayDot'),
-        quickAutoPlayLabel: document.getElementById('quickAutoPlayLabel'),
-        openSettingsBtn: document.getElementById('openSettingsBtn'),
-
-        autoProgressBar: document.getElementById('autoProgressBar'),
         fullscreenOverlayControls: document.getElementById('fullscreenOverlayControls'),
         fullscreenPageBadge: document.getElementById('fullscreenPageBadge'),
         exitFullscreenAutoBtn: document.getElementById('exitFullscreenAutoBtn'),
         fullscreenProgressWrapper: document.getElementById('fullscreenProgressWrapper'),
         fullscreenProgressBar: document.getElementById('fullscreenProgressBar'),
+
         slidesContainer: document.getElementById('slidesContainer'),
         unselectedSlidesState: document.getElementById('unselectedSlidesState'),
         quickFolderSelectButtons: document.getElementById('quickFolderSelectButtons'),
         openSelectModalFromStageBtn: document.getElementById('openSelectModalFromStageBtn'),
         emptySlidesState: document.getElementById('emptySlidesState'),
         restoreSampleSlidesBtn: document.getElementById('restoreSampleSlidesBtn'),
+
+        slideSeekSlider: document.getElementById('slideSeekSlider'),
+        slideSeekMaxLabel: document.getElementById('slideSeekMaxLabel'),
         prevSlideBtn: document.getElementById('prevSlideBtn'),
         nextSlideBtn: document.getElementById('nextSlideBtn'),
+        slidePageIndicatorBtn: document.getElementById('slidePageIndicatorBtn'),
         slidePageIndicator: document.getElementById('slidePageIndicator'),
+        directPageJumpBox: document.getElementById('directPageJumpBox'),
+        directPageJumpInput: document.getElementById('directPageJumpInput'),
+        confirmPageJumpBtn: document.getElementById('confirmPageJumpBtn'),
+        cancelPageJumpBtn: document.getElementById('cancelPageJumpBtn'),
         slideTitleIndicator: document.getElementById('slideTitleIndicator'),
 
         prevTrackBtn: document.getElementById('prevTrackBtn'),
@@ -981,6 +974,7 @@
         musicPlayingBadge: document.getElementById('musicPlayingBadge'),
         currentTrackTitle: document.getElementById('currentTrackTitle'),
         currentTrackSub: document.getElementById('currentTrackSub'),
+        sleepTimerFooterBadge: document.getElementById('sleepTimerFooterBadge'),
         quickShuffleBtn: document.getElementById('quickShuffleBtn'),
         quickShuffleLabel: document.getElementById('quickShuffleLabel'),
         muteBtn: document.getElementById('muteBtn'),
@@ -992,16 +986,6 @@
         tabButtons: document.querySelectorAll('.settings-tab-btn'),
         tabPanels: document.querySelectorAll('.settings-tab-panel'),
 
-        modeSingleBtn: document.getElementById('modeSingleBtn'),
-        modeSpreadBtn: document.getElementById('modeSpreadBtn'),
-        spreadDirectionBox: document.getElementById('spreadDirectionBox'),
-        dirLtrBtn: document.getElementById('dirLtrBtn'),
-        dirRtlBtn: document.getElementById('dirRtlBtn'),
-        autoPlayCheckbox: document.getElementById('autoPlayCheckbox'),
-        intervalSecondsInput: document.getElementById('intervalSecondsInput'),
-        presetSecBtns: document.querySelectorAll('.preset-sec-btn'),
-        slideFileInput: document.getElementById('slideFileInput'),
-        slideCountBadge: document.getElementById('slideCountBadge'),
         toggleNewFolderFormBtn: document.getElementById('toggleNewFolderFormBtn'),
         newFolderFormBox: document.getElementById('newFolderFormBox'),
         newFolderNameInput: document.getElementById('newFolderNameInput'),
@@ -1009,21 +993,21 @@
         createFolderCancelBtn: document.getElementById('createFolderCancelBtn'),
         folderTabsContainer: document.getElementById('folderTabsContainer'),
         currentManageFolderTitle: document.getElementById('currentManageFolderTitle'),
+        slideCountBadge: document.getElementById('slideCountBadge'),
+        slideFileInput: document.getElementById('slideFileInput'),
         folderEditControls: document.getElementById('folderEditControls'),
         toggleRenameFolderBtn: document.getElementById('toggleRenameFolderBtn'),
+        askDeleteFolderBtn: document.getElementById('askDeleteFolderBtn'),
         renameFolderBox: document.getElementById('renameFolderBox'),
         renameFolderInput: document.getElementById('renameFolderInput'),
         confirmRenameFolderBtn: document.getElementById('confirmRenameFolderBtn'),
         cancelRenameFolderBtn: document.getElementById('cancelRenameFolderBtn'),
-        askDeleteFolderBtn: document.getElementById('askDeleteFolderBtn'),
         deleteFolderConfirmBox: document.getElementById('deleteFolderConfirmBox'),
         confirmDeleteFolderBtn: document.getElementById('confirmDeleteFolderBtn'),
         cancelDeleteFolderBtn: document.getElementById('cancelDeleteFolderBtn'),
+
         checkAllInFolderBtn: document.getElementById('checkAllInFolderBtn'),
         uncheckAllSlidesBtn: document.getElementById('uncheckAllSlidesBtn'),
-        checkedCountLabel: document.getElementById('checkedCountLabel'),
-        clearActiveSlidesBtn: document.getElementById('clearActiveSlidesBtn'),
-        applySelectedSlidesBtn: document.getElementById('applySelectedSlidesBtn'),
         sortSlidesByNameBtn: document.getElementById('sortSlidesByNameBtn'),
         resetSampleSlidesBtn: document.getElementById('resetSampleSlidesBtn'),
         slideListPaginationBar: document.getElementById('slideListPaginationBar'),
@@ -1031,9 +1015,24 @@
         managePageInfoLabel: document.getElementById('managePageInfoLabel'),
         nextManagePageBtn: document.getElementById('nextManagePageBtn'),
         slideManageList: document.getElementById('slideManageList'),
+        clearActiveSlidesBtn: document.getElementById('clearActiveSlidesBtn'),
+        applySelectedSlidesBtn: document.getElementById('applySelectedSlidesBtn'),
+        checkedCountLabel: document.getElementById('checkedCountLabel'),
+
+        modeSingleBtn: document.getElementById('modeSingleBtn'),
+        modeSpreadBtn: document.getElementById('modeSpreadBtn'),
+        dirLtrBtn: document.getElementById('dirLtrBtn'),
+        dirRtlBtn: document.getElementById('dirRtlBtn'),
+        autoPlayCheckbox: document.getElementById('autoPlayCheckbox'),
+        intervalSecondsInput: document.getElementById('intervalSecondsInput'),
+        presetSecBtns: document.querySelectorAll('.preset-sec-btn'),
 
         audioFileInput: document.getElementById('audioFileInput'),
         shuffleCheckbox: document.getElementById('shuffleCheckbox'),
+        audioFadeCheckbox: document.getElementById('audioFadeCheckbox'),
+        sleepTimerSettingsStatus: document.getElementById('sleepTimerSettingsStatus'),
+        sleepTimerPresetBtns: document.querySelectorAll('.sleep-timer-preset-btn'),
+        cancelSleepTimerBtn: document.getElementById('cancelSleepTimerBtn'),
         playlistManageList: document.getElementById('playlistManageList'),
 
         storageSavedState: document.getElementById('storageSavedState'),
@@ -1061,184 +1060,160 @@
         clearStorageStep1: document.getElementById('clearStorageStep1'),
         clearStorageStep2: document.getElementById('clearStorageStep2'),
         confirmClearStorageBtn: document.getElementById('confirmClearStorageBtn'),
-        cancelClearStorageBtn: document.getElementById('cancelClearStorageBtn'),
+        cancelClearStorageBtn: document.getElementById('cancelClearStorageBtn')
       };
 
       // -------------------------------------------------------------------
-      // IndexedDB 基盤操作（iOS Safari完全対応：ArrayBuffer + mimeType 保存方式）
+      // IndexedDB 初期化＆バイナリ（Blob/ArrayBuffer）読み書きヘルパー
       // -------------------------------------------------------------------
       function openAppDB() {
+        if (dbInstance) return Promise.resolve(dbInstance);
         return new Promise((resolve, reject) => {
-          try {
-            if (!window.indexedDB) {
-              reject(new Error('IndexedDBが利用できない環境です'));
-              return;
+          const request = indexedDB.open(DB_NAME, DB_VERSION);
+          request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(STORE_APP_DATA)) {
+              db.createObjectStore(STORE_APP_DATA);
             }
-            const req = indexedDB.open(DB_NAME, DB_VERSION);
-            req.onupgradeneeded = (e) => {
-              const db = e.target.result;
-              if (!db.objectStoreNames.contains(STORE_APP_DATA)) {
-                db.createObjectStore(STORE_APP_DATA);
-              }
-              if (!db.objectStoreNames.contains(STORE_SLIDE_IMAGES)) {
-                db.createObjectStore(STORE_SLIDE_IMAGES);
-              }
-              if (!db.objectStoreNames.contains(STORE_AUDIO_FILES)) {
-                db.createObjectStore(STORE_AUDIO_FILES);
-              }
-              if (!db.objectStoreNames.contains(STORE_PDF_RESUME)) {
-                db.createObjectStore(STORE_PDF_RESUME);
-              }
-            };
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error || new Error('IndexedDBのオープンに失敗しました'));
-          } catch (err) {
-            reject(err);
-          }
+            if (!db.objectStoreNames.contains(STORE_SLIDE_IMAGES)) {
+              db.createObjectStore(STORE_SLIDE_IMAGES);
+            }
+            if (!db.objectStoreNames.contains(STORE_AUDIO_FILES)) {
+              db.createObjectStore(STORE_AUDIO_FILES);
+            }
+            if (!db.objectStoreNames.contains(STORE_PDF_RESUME)) {
+              db.createObjectStore(STORE_PDF_RESUME);
+            }
+          };
+          request.onsuccess = (event) => {
+            dbInstance = event.target.result;
+            resolve(dbInstance);
+          };
+          request.onerror = () => reject(request.error);
         });
       }
 
       async function blobToStorableRecord(blob) {
-        if (!blob) return null;
-        if (blob instanceof Blob) {
-          const buffer = await blob.arrayBuffer();
-          return {
-            __isBinaryRecord: true,
-            buffer,
-            mimeType: blob.type || 'application/octet-stream'
-          };
-        }
-        return blob;
+        const buffer = await blob.arrayBuffer();
+        return { buffer, type: blob.type || 'application/octet-stream' };
       }
 
       function storableRecordToBlob(record) {
         if (!record) return null;
-        if (record instanceof Blob) {
-          return record;
-        }
-        if (record && record.__isBinaryRecord && record.buffer) {
-          return new Blob([record.buffer], { type: record.mimeType || 'image/jpeg' });
-        }
-        if (typeof record === 'string') {
-          return dataUrlToBlob(record);
+        if (record instanceof Blob) return record;
+        if (record.buffer instanceof ArrayBuffer) {
+          return new Blob([record.buffer], { type: record.type || 'application/octet-stream' });
         }
         return null;
       }
 
-      async function getSlideDisplayUrl(slideId) {
-        if (slideObjectUrlCache.has(slideId)) {
-          return slideObjectUrlCache.get(slideId);
-        }
-        if (memoryFallbackBlobs.has(slideId)) {
-          const fallbackUrl = URL.createObjectURL(memoryFallbackBlobs.get(slideId));
-          setCachedSlideObjectUrl(slideId, fallbackUrl);
-          return fallbackUrl;
-        }
+      function dataUrlToBlob(dataUrl) {
         try {
-          const db = await openAppDB();
-          const record = await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_SLIDE_IMAGES, 'readonly');
-            const req = tx.objectStore(STORE_SLIDE_IMAGES).get(slideId);
-            req.onsuccess = () => resolve(req.result || null);
-            req.onerror = () => reject(req.error);
-          });
-          if (!record) return null;
-
-          const restoredBlob = storableRecordToBlob(record);
-          const url = restoredBlob
-            ? URL.createObjectURL(restoredBlob)
-            : (typeof record === 'string' ? record : null);
-
-          if (url) {
-            setCachedSlideObjectUrl(slideId, url);
+          const parts = dataUrl.split(',');
+          const mimeMatch = parts[0].match(/:(.*?);/);
+          const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+          const binary = atob(parts[1]);
+          const array = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            array[i] = binary.charCodeAt(i);
           }
-          return url;
-        } catch (err) {
-          console.error('画像読み出しエラー:', err);
+          return new Blob([array], { type: mime });
+        } catch (_) {
           return null;
         }
       }
 
-      async function putSlideImageBlob(slideId, blob) {
-        if (blob instanceof Blob) {
-          memoryFallbackBlobs.set(slideId, blob);
+      function setCachedSlideObjectUrl(slideId, objectUrl) {
+        if (slideObjectUrlCache.has(slideId)) {
+          const oldUrl = slideObjectUrlCache.get(slideId);
+          if (oldUrl !== objectUrl) {
+            try { URL.revokeObjectURL(oldUrl); } catch (_) {}
+          }
+          slideObjectUrlCache.delete(slideId);
         }
-        try {
-          const storable = await blobToStorableRecord(blob);
-          const db = await openAppDB();
-          await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
-            tx.objectStore(STORE_SLIDE_IMAGES).put(storable, slideId);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-          });
-        } catch (err) {
-          console.warn('IndexedDB画像保存フォールバック動作:', err);
+        slideObjectUrlCache.set(slideId, objectUrl);
+
+        while (slideObjectUrlCache.size > MAX_SLIDE_OBJECT_URL_CACHE) {
+          const oldestKey = slideObjectUrlCache.keys().next().value;
+          const oldestUrl = slideObjectUrlCache.get(oldestKey);
+          slideObjectUrlCache.delete(oldestKey);
+          try { URL.revokeObjectURL(oldestUrl); } catch (_) {}
         }
       }
 
+      function clearAllSlideObjectUrlCache() {
+        for (const url of slideObjectUrlCache.values()) {
+          try { URL.revokeObjectURL(url); } catch (_) {}
+        }
+        slideObjectUrlCache.clear();
+      }
+
+      async function putSlideImageBlob(slideId, blob) {
+        memoryFallbackBlobs.set(slideId, blob);
+        const record = await blobToStorableRecord(blob);
+        const db = await openAppDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
+          tx.objectStore(STORE_SLIDE_IMAGES).put(record, slideId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
       async function putMultipleSlideImageBlobs(entries) {
-        if (!Array.isArray(entries) || entries.length === 0) return;
-        const storableEntries = [];
-        for (const { id, blob } of entries) {
-          if (blob instanceof Blob) {
-            memoryFallbackBlobs.set(id, blob);
+        const prepared = [];
+        for (const item of entries) {
+          memoryFallbackBlobs.set(item.id, item.blob);
+          const record = await blobToStorableRecord(item.blob);
+          prepared.push({ id: item.id, record });
+        }
+        const db = await openAppDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
+          const store = tx.objectStore(STORE_SLIDE_IMAGES);
+          for (const item of prepared) {
+            store.put(item.record, item.id);
           }
-          const storable = await blobToStorableRecord(blob);
-          storableEntries.push({ id, storable });
-        }
-        try {
-          const db = await openAppDB();
-          await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
-            const store = tx.objectStore(STORE_SLIDE_IMAGES);
-            storableEntries.forEach(({ id, storable }) => {
-              store.put(storable, id);
-            });
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-          });
-        } catch (err) {
-          console.warn('IndexedDB一括保存フォールバック動作:', err);
-        }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
       }
 
       async function deleteSlideImagesFromDB(slideIds) {
         if (!Array.isArray(slideIds) || slideIds.length === 0) return;
-        slideIds.forEach((id) => {
+        for (const id of slideIds) {
           memoryFallbackBlobs.delete(id);
-          removeCachedSlideObjectUrl(id);
-        });
+          if (slideObjectUrlCache.has(id)) {
+            try { URL.revokeObjectURL(slideObjectUrlCache.get(id)); } catch (_) {}
+            slideObjectUrlCache.delete(id);
+          }
+        }
         try {
           const db = await openAppDB();
           await new Promise((resolve, reject) => {
             const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
             const store = tx.objectStore(STORE_SLIDE_IMAGES);
-            slideIds.forEach((id) => {
+            for (const id of slideIds) {
               store.delete(id);
-            });
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-          });
-        } catch (_) {}
-      }
-
-      async function putAudioFileBlob(trackId, blob) {
-        if (blob instanceof Blob) {
-          memoryFallbackAudios.set(trackId, blob);
-        }
-        try {
-          const storable = await blobToStorableRecord(blob);
-          const db = await openAppDB();
-          await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_AUDIO_FILES, 'readwrite');
-            tx.objectStore(STORE_AUDIO_FILES).put(storable, trackId);
+            }
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
           });
         } catch (err) {
-          console.warn('IndexedDB音声保存フォールバック動作:', err);
+          console.warn('画像DB削除エラー:', err);
         }
+      }
+
+      async function putAudioFileBlob(trackId, blob) {
+        memoryFallbackAudios.set(trackId, blob);
+        const record = await blobToStorableRecord(blob);
+        const db = await openAppDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_AUDIO_FILES, 'readwrite');
+          tx.objectStore(STORE_AUDIO_FILES).put(record, trackId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
       }
 
       async function getAudioFileBlob(trackId) {
@@ -1252,269 +1227,553 @@
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => reject(req.error);
         });
-        return storableRecordToBlob(record);
+        const blob = storableRecordToBlob(record);
+        if (blob) memoryFallbackAudios.set(trackId, blob);
+        return blob;
       }
 
       async function deleteAudioFilesFromDB(trackIds) {
         if (!Array.isArray(trackIds) || trackIds.length === 0) return;
-        trackIds.forEach((id) => memoryFallbackAudios.delete(id));
+        for (const id of trackIds) {
+          memoryFallbackAudios.delete(id);
+        }
         try {
           const db = await openAppDB();
           await new Promise((resolve, reject) => {
             const tx = db.transaction(STORE_AUDIO_FILES, 'readwrite');
             const store = tx.objectStore(STORE_AUDIO_FILES);
-            trackIds.forEach((id) => store.delete(id));
+            for (const id of trackIds) {
+              store.delete(id);
+            }
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
           });
-        } catch (_) {}
+        } catch (err) {
+          console.warn('音声DB削除エラー:', err);
+        }
+      }
+
+      function cancelAudioFadeAnimation() {
+        if (audioFadeRafId !== null) {
+          cancelAnimationFrame(audioFadeRafId);
+          audioFadeRafId = null;
+        }
+      }
+
+      function resetHtmlAudioElement() {
+        htmlAudio.pause();
+        htmlAudio.removeAttribute('src');
+        htmlAudio.load();
+        if (currentAudioObjectUrl) {
+          try { URL.revokeObjectURL(currentAudioObjectUrl); } catch (_) {}
+          currentAudioObjectUrl = null;
+        }
+      }
+
+      function getActiveSlides() {
+        if (!Array.isArray(state.activeSlideIds) || state.activeSlideIds.length === 0) {
+          return [];
+        }
+        const slideMap = new Map(state.slides.map((s) => [s.id, s]));
+        return state.activeSlideIds
+          .map((id) => slideMap.get(id))
+          .filter(Boolean);
       }
 
       // -------------------------------------------------------------------
-      // ユーティリティ：Blob ⇔ DataURL 変換・画像原寸検証（リサイズ・圧縮は一切行わない）
+      // 初期架空データ生成（フォルダ・サンプルスライド6枚・テスト音源3曲）
       // -------------------------------------------------------------------
-      function dataUrlToBlob(dataUrl) {
-        if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
-          return null;
-        }
-        const commaIdx = dataUrl.indexOf(',');
-        if (commaIdx === -1) return null;
-        const header = dataUrl.slice(5, commaIdx);
-        const base64Data = dataUrl.slice(commaIdx + 1);
-        const mimeMatch = header.match(/^([^;]+)/);
-        const mimeType = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
-        const binaryStr = atob(base64Data);
-        const len = binaryStr.length;
-        const bytes = new Uint8Array(len);
-        for (let i = 0; i < len; i++) {
-          bytes[i] = binaryStr.charCodeAt(i);
-        }
-        return new Blob([bytes], { type: mimeType });
+      function generateDefaultFolders() {
+        return [
+          { id: 'folder-sample-nature', name: 'サンプル資料セット' },
+          { id: 'folder-user-work', name: 'マイフォルダ' }
+        ];
       }
 
-      function canvasToBlob(canvas, mimeType = 'image/jpeg', quality = 0.88) {
-        return new Promise((resolve, reject) => {
-          canvas.toBlob((blob) => {
-            if (blob) resolve(blob);
-            else reject(new Error('Canvasからの画像Blob生成に失敗しました'));
-          }, mimeType, quality);
-        });
+      function generateDefaultPlaylist() {
+        return [
+          { id: 'synth-1', title: 'テスト音源 1: 朝霧のピアノ風ループ', type: 'synth', synthPreset: 0 },
+          { id: 'synth-2', title: 'テスト音源 2: 静寂のアンビエント', type: 'synth', synthPreset: 1 },
+          { id: 'synth-3', title: 'テスト音源 3: 陽だまりのメロディ', type: 'synth', synthPreset: 2 }
+        ];
+      }
+
+      async function generateAndStoreSampleSlides() {
+        const sampleDefs = [
+          { id: 'sample-1', title: 'Page 1: 静かな森の朝（サンプル）', bg1: '#1e3a8a', bg2: '#0f172a', accent: '#60a5fa', subtitle: 'PDFと音楽の融合 • 1枚表示 / 見開き表示対応' },
+          { id: 'sample-2', title: 'Page 2: 音楽とともにめくる読書体験', bg1: '#065f46', bg2: '#0f172a', accent: '#34d399', subtitle: 'スワイプ・矢印キー・自動スライド切替に対応' },
+          { id: 'sample-3', title: 'Page 3: 高速ページジャンプ＆先読み', bg1: '#581c87', bg2: '#0f172a', accent: '#c084fc', subtitle: 'スライダーや番号指定で目的のページへ瞬時に移動' },
+          { id: 'sample-4', title: 'Page 4: 見開きレイアウト（左→右 / 右→左）', bg1: '#9a3412', bg2: '#0f172a', accent: '#fb923c', subtitle: '設定画面から綴じ方向を自由に切り替えられます' },
+          { id: 'sample-5', title: 'Page 5: おやすみタイマー＆フェード制御', bg1: '#115e59', bg2: '#0f172a', accent: '#2dd4bf', subtitle: '指定時間後に音楽とスライド自動送りを優しく停止' },
+          { id: 'sample-6', title: 'Page 6: 原寸バイナリバックアップ対応', bg1: '#3730a3', bg2: '#0f172a', accent: '#818cf8', subtitle: '画質を劣化させず端末内保存＆ファイル書き出しが可能' }
+        ];
+
+        const targetFolderId = state.folders[0]?.id || 'folder-sample-nature';
+        const createdSlides = [];
+
+        for (let i = 0; i < sampleDefs.length; i++) {
+          const item = sampleDefs[i];
+          const canvas = document.createElement('canvas');
+          canvas.width = 900;
+          canvas.height = 1260;
+          const ctx = canvas.getContext('2d');
+
+          const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+          grad.addColorStop(0, item.bg1);
+          grad.addColorStop(1, item.bg2);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          ctx.strokeStyle = item.accent;
+          ctx.lineWidth = 6;
+          ctx.strokeRect(48, 48, canvas.width - 96, canvas.height - 96);
+
+          ctx.fillStyle = item.accent;
+          ctx.font = 'bold 34px sans-serif';
+          ctx.fillText(`SAMPLE PAGE ${i + 1} / ${sampleDefs.length}`, 90, 140);
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 48px sans-serif';
+          ctx.fillText(item.title, 90, 240);
+
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '30px sans-serif';
+          ctx.fillText(item.subtitle, 90, 310);
+
+          ctx.fillStyle = 'rgba(255,255,255,0.08)';
+          ctx.fillRect(90, 380, canvas.width - 180, 720);
+
+          ctx.fillStyle = item.accent;
+          ctx.beginPath();
+          ctx.arc(canvas.width / 2, 740, 130, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 88px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(i + 1), canvas.width / 2, 770);
+          ctx.textAlign = 'left';
+
+          const blob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+          await putSlideImageBlob(item.id, blob);
+
+          createdSlides.push({
+            id: item.id,
+            folderId: targetFolderId,
+            title: item.title,
+            sourceType: 'sample'
+          });
+        }
+
+        return createdSlides;
+      }
+
+      // -------------------------------------------------------------------
+      // ユーティリティ＆メタデータ永続化・原寸画像検証ヘルパー
+      // -------------------------------------------------------------------
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+        const val = bytes / Math.pow(1024, idx);
+        return `${val >= 10 || idx === 0 ? val.toFixed(0) : val.toFixed(1)} ${units[idx]}`;
+      }
+
+      async function normalizeImageFileToBlob(file) {
+        if (!file) throw new Error('ファイルが空です');
+        if (file.size === 0) throw new Error('ファイルサイズが0バイトです');
+        const mime = file.type || inferImageMimeType(file.name);
+        return file.type ? file : new Blob([file], { type: mime });
       }
 
       function inferImageMimeType(fileName) {
         const lower = (fileName || '').toLowerCase();
-        if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
         if (lower.endsWith('.png')) return 'image/png';
         if (lower.endsWith('.webp')) return 'image/webp';
         if (lower.endsWith('.gif')) return 'image/gif';
         if (lower.endsWith('.bmp')) return 'image/bmp';
         if (lower.endsWith('.svg')) return 'image/svg+xml';
         if (lower.endsWith('.avif')) return 'image/avif';
-        if (lower.endsWith('.heic')) return 'image/heic';
-        if (lower.endsWith('.heif')) return 'image/heif';
         return 'image/jpeg';
       }
 
-      /**
-       * 選択された画像ファイルを原寸・無劣化のまま検証し、元のバイト列を維持した Blob を返す
-       * （※自動リサイズや再圧縮は一切行わない）
-       */
-      async function normalizeImageFileToBlob(file) {
-        const mimeType = (file.type && file.type.startsWith('image/'))
-          ? file.type
-          : inferImageMimeType(file.name);
-
-        const arrayBuffer = await file.arrayBuffer();
-        const originalBlob = new Blob([arrayBuffer], { type: mimeType });
-
-        if (mimeType === 'image/svg+xml' || mimeType === 'image/gif') {
-          return originalBlob;
-        }
-
-        const testUrl = URL.createObjectURL(originalBlob);
+      async function persistMetadataAndSettings(silent = true) {
         try {
-          await new Promise((resolve, reject) => {
-            const img = new Image();
-            img.onload = () => resolve();
-            img.onerror = () => reject(new Error('このブラウザでは表示できない画像形式です（JPEGまたはPNGに変換してお試しください）'));
-            img.src = testUrl;
-          });
-          return originalBlob;
-        } finally {
-          URL.revokeObjectURL(testUrl);
-        }
-      }
+          const nowStr = new Date().toLocaleString('ja-JP');
+          const settingsPayload = {
+            viewMode: state.viewMode,
+            spreadDirection: state.spreadDirection,
+            autoPlay: state.autoPlay,
+            intervalSeconds: state.intervalSeconds,
+            isShuffle: state.isShuffle,
+            audioFadeEnabled: state.audioFadeEnabled,
+            volume: state.volume,
+            activeManageFolderId: state.activeManageFolderId,
+            activeSlideIds: state.activeSlideIds,
+            savedAt: nowStr
+          };
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsPayload));
 
-      function formatBytes(bytes) {
-        if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
-        const mb = bytes / (1024 * 1024);
-        if (mb < 1024) return `${mb.toFixed(1)} MB`;
-        return `${(mb / 1024).toFixed(2)} GB`;
-      }
-
-      // メタデータ（フォルダ・スライド一覧・プレイリスト一覧・選択状態・設定）を確定保存する
-      async function persistMetadataAndSettings(silentStatus = false) {
-        const savedAt = new Date().toLocaleString('ja-JP');
-        const settingsObj = {
-          viewMode: state.viewMode,
-          spreadDirection: state.spreadDirection,
-          autoPlay: state.autoPlay,
-          intervalSeconds: state.intervalSeconds,
-          isShuffle: state.isShuffle,
-          volume: state.volume,
-          activeManageFolderId: state.activeManageFolderId,
-          activeSlideIds: state.activeSlideIds,
-          savedAt
-        };
-        try {
-          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsObj));
-        } catch (storageErr) {
-          console.warn('localStorage保存スキップ:', storageErr);
-        }
-
-        const lightweightSlides = state.slides.map((s) => ({
-          id: s.id,
-          folderId: s.folderId,
-          title: s.title,
-          sourceType: s.sourceType || 'image',
-          ...(s.importJobId ? { importJobId: s.importJobId } : {}),
-          ...(typeof s.pageNum === 'number' ? { pageNum: s.pageNum } : {})
-        }));
-
-        const lightweightPlaylist = state.playlist.map((p) => ({
-          id: p.id,
-          title: p.title,
-          type: p.type,
-          ...(typeof p.synthPreset === 'number' ? { synthPreset: p.synthPreset } : {}),
-          ...(p.mimeType ? { mimeType: p.mimeType } : {})
-        }));
-
-        try {
           const db = await openAppDB();
           await new Promise((resolve, reject) => {
             const tx = db.transaction(STORE_APP_DATA, 'readwrite');
             const store = tx.objectStore(STORE_APP_DATA);
             store.put(state.folders, 'folders');
-            store.put(lightweightSlides, 'slides');
-            store.put(lightweightPlaylist, 'playlist');
+            store.put(state.slides, 'slides');
+            store.put(state.playlist, 'playlist');
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
           });
-        } catch (dbErr) {
-          console.warn('IndexedDBメタデータ保存スキップ:', dbErr);
-        }
 
-        if (!silentStatus && el.storageSavedState) {
-          el.storageSavedState.textContent = `自動/手動保存済み（最終確定: ${savedAt}）`;
-        }
-        updateStorageSummary();
-      }
-
-      // -------------------------------------------------------------------
-      // 架空サンプルデータの生成（フォルダ2種＋Blobスライド6枚＋テスト音楽3曲）
-      // -------------------------------------------------------------------
-      function generateDefaultFolders() {
-        return [
-          { id: 'folder-sample-nature', name: 'サンプル（風景・自然）' },
-          { id: 'folder-sample-notes', name: 'サンプル（記録・メモ）' }
-        ];
-      }
-
-      async function generateAndStoreSampleSlides() {
-        const themes = [
-          { folderId: 'folder-sample-nature', title: 'Sample 01: 朝霧の湖畔（架空データ）', c1: '#1e1b4b', c2: '#312e81', accent: '#818cf8', desc: 'フォルダでデータを分け、必要な画像・PDFだけを選択して表示できます' },
-          { folderId: 'folder-sample-nature', title: 'Sample 02: 午後の木漏れ日（架空データ）', c1: '#064e3b', c2: '#065f46', accent: '#34d399', desc: '見開きモードでは2ページ分を隙間なく並べて鑑賞できます' },
-          { folderId: 'folder-sample-nature', title: 'Sample 03: 夕暮れの丘（架空データ）', c1: '#4c1d95', c2: '#5b21b6', accent: '#c084fc', desc: '下のプレイヤーで音楽を流しながらスライドを楽しめます' },
-          { folderId: 'folder-sample-notes', title: 'Sample 04: 静かな図書室（架空データ）', c1: '#0f172a', c2: '#1e293b', accent: '#38bdf8', desc: '画像は縮小・劣化させず原寸バイナリ（Blob）のまま保存されます' },
-          { folderId: 'folder-sample-notes', title: 'Sample 05: 雨上がりの街並み（架空データ）', c1: '#1f2937', c2: '#374151', accent: '#fbbf24', desc: '数千枚規模でも軽快に動く100件ページネーションUIを搭載しています' },
-          { folderId: 'folder-sample-notes', title: 'Sample 06: 星空の記録（架空データ）', c1: '#090d16', c2: '#172554', accent: '#60a5fa', desc: '「画像と音楽すべて」「画像のみ」「音楽のみ」の3種バックアップに対応' },
-        ];
-
-        const slideMetas = [];
-
-        for (let idx = 0; idx < themes.length; idx++) {
-          const item = themes[idx];
-          const canvas = document.createElement('canvas');
-          canvas.width = 800;
-          canvas.height = 1060;
-          const ctx = canvas.getContext('2d');
-
-          const grad = ctx.createLinearGradient(0, 0, 800, 1060);
-          grad.addColorStop(0, item.c1);
-          grad.addColorStop(1, item.c2);
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, 800, 1060);
-
-          ctx.fillStyle = item.accent + '22';
-          ctx.beginPath();
-          ctx.arc(620, 260, 220, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.arc(180, 780, 180, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = item.accent + '66';
-          ctx.lineWidth = 4;
-          ctx.strokeRect(44, 44, 712, 972);
-
-          ctx.fillStyle = item.accent;
-          ctx.font = 'bold 28px sans-serif';
-          ctx.fillText(`PAGE 0${idx + 1} / 06`, 84, 120);
-
-          ctx.fillStyle = '#f8fafc';
-          ctx.font = 'bold 42px sans-serif';
-          ctx.fillText(item.title.replace('（架空データ）', ''), 84, 460);
-
-          ctx.fillStyle = item.accent;
-          ctx.font = '600 24px sans-serif';
-          ctx.fillText('【架空・低機密テストデータ】', 84, 520);
-
-          ctx.fillStyle = '#cbd5e1';
-          ctx.font = '26px sans-serif';
-          const words = item.desc.split('');
-          let line = '';
-          let y = 600;
-          for (let i = 0; i < words.length; i++) {
-            line += words[i];
-            if (ctx.measureText(line).width > 610) {
-              ctx.fillText(line, 84, y);
-              line = '';
-              y += 42;
-            }
+          if (el.storageSavedState) {
+            el.storageSavedState.textContent = `保存済み（最終更新: ${nowStr}）`;
           }
-          if (line) ctx.fillText(line, 84, y);
+          if (!silent) {
+            await updateStorageSummary();
+          }
+        } catch (err) {
+          console.warn('メタデータ保存エラー:', err);
+          if (!silent) throw err;
+        }
+      }
 
-          const id = `sample-slide-${idx + 1}`;
-          const blob = await canvasToBlob(canvas, 'image/png');
-          canvas.width = 0;
-          canvas.height = 0;
+      async function getSlideDisplayUrl(slideId) {
+        if (!slideId) return null;
+        if (slideObjectUrlCache.has(slideId)) {
+          const cached = slideObjectUrlCache.get(slideId);
+          // LRU順序を最新に更新
+          slideObjectUrlCache.delete(slideId);
+          slideObjectUrlCache.set(slideId, cached);
+          return cached;
+        }
 
-          await putSlideImageBlob(id, blob);
+        try {
+          let blob = memoryFallbackBlobs.get(slideId) || null;
+          if (!blob) {
+            const db = await openAppDB();
+            const record = await new Promise((resolve, reject) => {
+              const tx = db.transaction(STORE_SLIDE_IMAGES, 'readonly');
+              const req = tx.objectStore(STORE_SLIDE_IMAGES).get(slideId);
+              req.onsuccess = () => resolve(req.result || null);
+              req.onerror = () => reject(req.error);
+            });
+            blob = storableRecordToBlob(record);
+          }
 
-          slideMetas.push({
-            id,
-            folderId: item.folderId,
-            title: item.title,
-            sourceType: 'sample'
+          if (!blob) return null;
+          const objectUrl = URL.createObjectURL(blob);
+          setCachedSlideObjectUrl(slideId, objectUrl);
+          return objectUrl;
+        } catch (err) {
+          console.warn(`画像取得失敗 (${slideId}):`, err);
+          return null;
+        }
+      }
+
+      // 前後スライドをバックグラウンドで先読みキャッシュする（プリフェッチ）
+      function prefetchAdjacentSlides(activeSlides, baseIndex) {
+        const total = activeSlides.length;
+        if (total <= 1) return;
+
+        const stepSize = state.viewMode === 'spread' ? 2 : 1;
+        const candidateIndices = [
+          baseIndex + stepSize,
+          baseIndex + stepSize + 1,
+          baseIndex + stepSize * 2,
+          baseIndex - stepSize,
+          baseIndex - stepSize - 1
+        ];
+
+        for (const rawIdx of candidateIndices) {
+          const wrappedIdx = ((rawIdx % total) + total) % total;
+          const slide = activeSlides[wrappedIdx];
+          if (!slide || slideObjectUrlCache.has(slide.id) || prefetchInFlight.has(slide.id)) {
+            continue;
+          }
+          prefetchInFlight.add(slide.id);
+          getSlideDisplayUrl(slide.id).finally(() => {
+            prefetchInFlight.delete(slide.id);
           });
         }
-
-        return slideMetas;
       }
 
-      function generateDefaultPlaylist() {
-        return [
-          { id: 'synth-1', title: 'テスト音源 1: 朝霧のピアノ風ループ（架空）', type: 'synth', synthPreset: 0 },
-          { id: 'synth-2', title: 'テスト音源 2: 静かな夜のアンビエント（架空）', type: 'synth', synthPreset: 1 },
-          { id: 'synth-3', title: 'テスト音源 3: 穏やかなオルゴール調（架空）', type: 'synth', synthPreset: 2 },
-        ];
+      function jumpToSlidePage(pageNumber) {
+        const activeSlides = getActiveSlides();
+        const total = activeSlides.length;
+        if (total === 0) return;
+
+        const clampedPage = Math.max(1, Math.min(total, Math.floor(Number(pageNumber) || 1)));
+        let targetIdx = clampedPage - 1;
+        if (state.viewMode === 'spread' && targetIdx % 2 === 1 && targetIdx > 0) {
+          targetIdx -= 1;
+        }
+        state.currentIndex = targetIdx;
+        state.autoElapsedMs = 0;
+        updateProgressBar();
+        renderSlides();
       }
 
       // -------------------------------------------------------------------
-      // 1. PDF・画像の一括取り込み・自動保存・途中再開ロジック（Blob保存版）
+      // スライド描画・ステップ移動・自動送り制御
       // -------------------------------------------------------------------
-      function updateImportProgressUI(visible, statusText, fileName = '', pct = 0) {
+      function createSlideImageElement(slide, displayUrl, className) {
+        const img = document.createElement('img');
+        img.alt = slide ? slide.title : '';
+        img.className = className;
+        img.src = displayUrl || 'https://placehold.co/800x1100/1e293b/94a3b8?text=No+Image';
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = 'https://placehold.co/800x1100/1e293b/94a3b8?text=Image+Load+Error';
+        };
+        return img;
+      }
+
+      async function renderSlides() {
+        const currentGen = ++renderGeneration;
+        const activeSlides = getActiveSlides();
+        const total = activeSlides.length;
+
+        if (!el.slidesContainer) return;
+
+        // 1. データ自体が0件の場合
+        if (state.slides.length === 0) {
+          el.slidesContainer.innerHTML = '';
+          el.slidesContainer.classList.add('hidden');
+          if (el.unselectedSlidesState) el.unselectedSlidesState.classList.add('hidden');
+          if (el.emptySlidesState) el.emptySlidesState.classList.remove('hidden');
+
+          el.slidePageIndicator.textContent = '0 / 0 ページ';
+          el.slideTitleIndicator.textContent = 'スライドデータがありません';
+          if (el.fullscreenPageBadge) el.fullscreenPageBadge.textContent = '0 / 0';
+          if (el.slideSeekSlider) {
+            el.slideSeekSlider.min = '1';
+            el.slideSeekSlider.max = '1';
+            el.slideSeekSlider.value = '1';
+            el.slideSeekSlider.disabled = true;
+          }
+          if (el.slideSeekMaxLabel) el.slideSeekMaxLabel.textContent = '0';
+          return;
+        }
+
+        // 2. データはあるが、表示対象スライドが未選択の場合
+        if (total === 0) {
+          el.slidesContainer.innerHTML = '';
+          el.slidesContainer.classList.add('hidden');
+          if (el.emptySlidesState) el.emptySlidesState.classList.add('hidden');
+          if (el.unselectedSlidesState) el.unselectedSlidesState.classList.remove('hidden');
+          renderQuickFolderButtons();
+
+          el.slidePageIndicator.textContent = `未選択 (全${state.slides.length}枚)`;
+          el.slideTitleIndicator.textContent = 'フォルダまたは画像を選択して表示を開始してください';
+          if (el.fullscreenPageBadge) el.fullscreenPageBadge.textContent = '未選択';
+          if (el.slideSeekSlider) {
+            el.slideSeekSlider.min = '1';
+            el.slideSeekSlider.max = '1';
+            el.slideSeekSlider.value = '1';
+            el.slideSeekSlider.disabled = true;
+          }
+          if (el.slideSeekMaxLabel) el.slideSeekMaxLabel.textContent = '0';
+          return;
+        }
+
+        // 3. スライド表示描画
+        el.slidesContainer.classList.remove('hidden');
+        if (el.unselectedSlidesState) el.unselectedSlidesState.classList.add('hidden');
+        if (el.emptySlidesState) el.emptySlidesState.classList.add('hidden');
+
+        if (state.currentIndex >= total) state.currentIndex = 0;
+        if (state.currentIndex < 0) state.currentIndex = 0;
+
+        const isSpread = state.viewMode === 'spread';
+        const firstSlide = activeSlides[state.currentIndex];
+        const secondSlide = (isSpread && state.currentIndex + 1 < total)
+          ? activeSlides[state.currentIndex + 1]
+          : null;
+
+        // シークスライダー・ページ番号インジケータ更新
+        const currentPageNum = state.currentIndex + 1;
+        if (el.slideSeekSlider) {
+          el.slideSeekSlider.disabled = false;
+          el.slideSeekSlider.min = '1';
+          el.slideSeekSlider.max = String(total);
+          el.slideSeekSlider.value = String(currentPageNum);
+        }
+        if (el.slideSeekMaxLabel) {
+          el.slideSeekMaxLabel.textContent = String(total);
+        }
+
+        if (secondSlide) {
+          el.slidePageIndicator.textContent = `${currentPageNum}–${currentPageNum + 1} / ${total} ページ`;
+          el.slideTitleIndicator.textContent = `${firstSlide.title} ｜ ${secondSlide.title}`;
+          if (el.fullscreenPageBadge) el.fullscreenPageBadge.textContent = `${currentPageNum}–${currentPageNum + 1} / ${total}`;
+        } else {
+          el.slidePageIndicator.textContent = `${currentPageNum} / ${total} ページ`;
+          el.slideTitleIndicator.textContent = firstSlide.title;
+          if (el.fullscreenPageBadge) el.fullscreenPageBadge.textContent = `${currentPageNum} / ${total}`;
+        }
+
+        const firstUrl = await getSlideDisplayUrl(firstSlide.id);
+        const secondUrl = secondSlide ? await getSlideDisplayUrl(secondSlide.id) : null;
+        if (currentGen !== renderGeneration) return;
+
+        el.slidesContainer.innerHTML = '';
+        const maxHClass = state.autoPlay
+          ? 'max-h-[97vh]'
+          : 'max-h-[64vh] sm:max-h-[70vh]';
+
+        if (!isSpread) {
+          const img = createSlideImageElement(
+            firstSlide,
+            firstUrl,
+            `${maxHClass} max-w-full w-auto h-auto object-contain rounded-lg shadow-xl slide-animate`
+          );
+          el.slidesContainer.appendChild(img);
+        } else {
+          const leftItem = state.spreadDirection === 'rtl'
+            ? (secondSlide ? { slide: secondSlide, url: secondUrl } : null)
+            : { slide: firstSlide, url: firstUrl };
+          const rightItem = state.spreadDirection === 'rtl'
+            ? { slide: firstSlide, url: firstUrl }
+            : (secondSlide ? { slide: secondSlide, url: secondUrl } : null);
+
+          if (leftItem) {
+            const leftImg = createSlideImageElement(
+              leftItem.slide,
+              leftItem.url,
+              `${maxHClass} max-w-[50%] w-auto h-auto object-contain rounded-l-lg shadow-xl slide-animate`
+            );
+            el.slidesContainer.appendChild(leftImg);
+          }
+          if (rightItem) {
+            const rightImg = createSlideImageElement(
+              rightItem.slide,
+              rightItem.url,
+              `${maxHClass} max-w-[50%] w-auto h-auto object-contain rounded-r-lg shadow-xl slide-animate`
+            );
+            el.slidesContainer.appendChild(rightImg);
+          }
+        }
+
+        // 前後ページの画像をバックグラウンドで先読みキャッシュ
+        prefetchAdjacentSlides(activeSlides, state.currentIndex);
+      }
+
+      function renderQuickFolderButtons() {
+        if (!el.quickFolderSelectButtons) return;
+        el.quickFolderSelectButtons.innerHTML = '';
+        state.folders.forEach((folder) => {
+          const count = state.slides.filter((s) => s.folderId === folder.id).length;
+          if (count === 0) return;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-100 transition flex items-center gap-1.5';
+          btn.innerHTML = `<span>📁 ${escapeHtml(folder.name)}</span><span class="text-[11px] text-indigo-300">(${count}枚を表示)</span>`;
+          btn.addEventListener('click', async () => {
+            const ids = state.slides.filter((s) => s.folderId === folder.id).map((s) => s.id);
+            state.activeSlideIds = [...ids];
+            state.checkedSlideIds = [...ids];
+            state.currentIndex = 0;
+            await persistMetadataAndSettings(true);
+            renderSlides();
+            renderSlideManageList();
+          });
+          el.quickFolderSelectButtons.appendChild(btn);
+        });
+      }
+
+      function stepSlide(delta) {
+        const activeSlides = getActiveSlides();
+        const total = activeSlides.length;
+        if (total === 0) return;
+
+        const stepSize = state.viewMode === 'spread' ? 2 : 1;
+        let nextIdx = state.currentIndex + delta * stepSize;
+
+        if (nextIdx >= total) {
+          nextIdx = 0;
+        } else if (nextIdx < 0) {
+          if (state.viewMode === 'spread') {
+            nextIdx = total % 2 === 0 ? Math.max(0, total - 2) : Math.max(0, total - 1);
+          } else {
+            nextIdx = total - 1;
+          }
+        }
+
+        state.currentIndex = nextIdx;
+        state.autoElapsedMs = 0;
+        updateProgressBar();
+        renderSlides();
+      }
+
+      function updateProgressBar() {
+        const totalMs = Math.max(1000, (state.intervalSeconds || 5) * 1000);
+        const pct = state.autoPlay ? Math.min(100, (state.autoElapsedMs / totalMs) * 100) : 0;
+        if (el.autoProgressBar) el.autoProgressBar.style.width = `${pct}%`;
+        if (el.fullscreenProgressBar) el.fullscreenProgressBar.style.width = `${pct}%`;
+      }
+
+      function syncAutoPlayTimer() {
+        if (autoPlayTimerId) {
+          clearInterval(autoPlayTimerId);
+          autoPlayTimerId = null;
+        }
+
+        if (el.autoPlayCheckbox) el.autoPlayCheckbox.checked = state.autoPlay;
+
+        if (state.autoPlay) {
+          el.quickAutoPlayDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+          el.quickAutoPlayLabel.textContent = '自動ON';
+          el.quickAutoPlayBtn.className = 'px-2.5 py-2 rounded-xl bg-emerald-950/80 border border-emerald-500 text-emerald-200 text-xs font-semibold flex items-center gap-1.5 transition';
+
+          document.body.classList.add('is-fullscreen-mode');
+          el.fullscreenOverlayControls.classList.remove('hidden');
+          el.fullscreenProgressWrapper.classList.remove('hidden');
+
+          if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            document.documentElement.requestFullscreen()
+              .then(() => { state.hasEnteredNativeFullscreen = true; })
+              .catch(() => {});
+          }
+
+          state.autoElapsedMs = 0;
+          updateProgressBar();
+          renderSlides();
+
+          autoPlayTimerId = setInterval(() => {
+            if (!state.autoPlay) return;
+            state.autoElapsedMs += 100;
+            const targetMs = Math.max(1000, (state.intervalSeconds || 5) * 1000);
+            if (state.autoElapsedMs >= targetMs) {
+              state.autoElapsedMs = 0;
+              stepSlide(1);
+            } else {
+              updateProgressBar();
+            }
+          }, 100);
+        } else {
+          el.quickAutoPlayDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+          el.quickAutoPlayLabel.textContent = '自動OFF';
+          el.quickAutoPlayBtn.className = 'px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xs font-medium border border-slate-700 flex items-center gap-1.5 transition';
+
+          document.body.classList.remove('is-fullscreen-mode');
+          el.fullscreenOverlayControls.classList.add('hidden');
+          el.fullscreenProgressWrapper.classList.add('hidden');
+
+          if (document.fullscreenElement && state.hasEnteredNativeFullscreen) {
+            state.hasEnteredNativeFullscreen = false;
+            document.exitFullscreen().catch(() => {});
+          }
+
+          state.autoElapsedMs = 0;
+          updateProgressBar();
+          renderSlides();
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // PDF 一括ページ画像変換＆途中再開（レジューム）エンジン
+      // -------------------------------------------------------------------
+      function updateImportProgressUI(visible, statusText = '', fileName = '', pct = 0) {
         if (!el.pdfImportProgressContainer) return;
         if (!visible) {
           el.pdfImportProgressContainer.classList.add('hidden');
@@ -1523,52 +1782,38 @@
         el.pdfImportProgressContainer.classList.remove('hidden');
         el.pdfImportStatusLabel.textContent = statusText;
         el.pdfImportFileNameLabel.textContent = fileName;
-        const clampedPct = Math.max(0, Math.min(100, Math.round(pct)));
-        el.pdfImportProgressBar.style.width = `${clampedPct}%`;
-      }
-
-      function updatePdfImportProgressUI(visible, savedCount, totalCount, fileName = '') {
-        const pct = totalCount > 0 ? Math.min(100, Math.round((savedCount / totalCount) * 100)) : 0;
-        updateImportProgressUI(visible, `${totalCount}ページ中${savedCount}ページ保存済み`, fileName, pct);
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        el.pdfImportProgressBar.style.width = `${clamped}%`;
       }
 
       async function checkPendingPdfResumeJob() {
         try {
           const db = await openAppDB();
-          const jobRecord = await new Promise((resolve, reject) => {
+          const record = await new Promise((resolve, reject) => {
             const tx = db.transaction(STORE_PDF_RESUME, 'readonly');
             const req = tx.objectStore(STORE_PDF_RESUME).get(RESUME_RECORD_KEY);
             req.onsuccess = () => resolve(req.result || null);
             req.onerror = () => reject(req.error);
           });
 
-          if (jobRecord && jobRecord.pdfBlob && jobRecord.totalPages > 0) {
-            const existingPagesForJob = state.slides.filter((s) => s.importJobId === jobRecord.jobId);
-            const confirmedSavedPages = Math.max(jobRecord.savedPages || 0, existingPagesForJob.length);
-
-            if (confirmedSavedPages < jobRecord.totalPages) {
-              state.pendingResumeJob = {
-                jobId: jobRecord.jobId,
-                fileName: jobRecord.fileName,
-                folderId: jobRecord.folderId,
-                totalPages: jobRecord.totalPages,
-                savedPages: confirmedSavedPages
-              };
-              el.resumeImportDetailText.textContent = `ファイル: ${jobRecord.fileName}（${jobRecord.totalPages}ページ中${confirmedSavedPages}ページ保存済み）`;
-              el.resumeImportOverlay.classList.remove('hidden');
-              return;
-            } else {
-              await clearResumePdfRecord();
-            }
+          if (record && record.pdfBlob) {
+            state.pendingResumeJob = record;
+            const totalText = record.totalPages > 0 ? `${record.totalPages}ページ中` : '';
+            el.resumeImportDetailText.textContent =
+              `ファイル名: ${record.fileName}（${totalText}${record.savedPages || 0}ページ保存済み）`;
+            el.resumeImportOverlay.classList.remove('hidden');
+          } else {
+            state.pendingResumeJob = null;
+            el.resumeImportOverlay.classList.add('hidden');
           }
-          state.pendingResumeJob = null;
-          el.resumeImportOverlay.classList.add('hidden');
         } catch (err) {
-          console.error('再開ジョブ確認エラー:', err);
+          console.warn('PDF再開ジョブ確認スキップ:', err);
         }
       }
 
-      async function clearResumePdfRecord() {
+      async function clearPendingPdfResumeJob() {
+        state.pendingResumeJob = null;
+        el.resumeImportOverlay.classList.add('hidden');
         try {
           const db = await openAppDB();
           await new Promise((resolve, reject) => {
@@ -1578,423 +1823,224 @@
             tx.onerror = () => reject(tx.error);
           });
         } catch (err) {
-          console.error('再開用PDF削除エラー:', err);
+          console.warn('PDF再開データ削除スキップ:', err);
         }
-        state.pendingResumeJob = null;
-        el.resumeImportOverlay.classList.add('hidden');
       }
 
       async function executePdfImportJob(jobRecord, pdfBlob) {
-        if (state.isImportingPdf) {
-          showMessage('現在別のPDFを取り込み中です。完了までお待ちください。', 'info');
-          return;
-        }
         if (!window.pdfjsLib) {
-          showMessage('PDF変換ライブラリ（PDF.js）が読み込まれていません。通信環境をご確認ください。', 'error');
+          throw new Error('PDF.js ライブラリが読み込まれていません。ネットワーク接続を確認してください。');
+        }
+        if (state.isImportingPdf) {
+          showMessage('現在PDFの取り込みを実行中です。完了までお待ちください。', 'info');
           return;
         }
 
         state.isImportingPdf = true;
         el.resumeImportOverlay.classList.add('hidden');
 
-        if (!state.folders.some((f) => f.id === jobRecord.folderId)) {
-          if (state.folders.length === 0) {
-            state.folders.push({ id: `folder-${Date.now()}`, name: '基本フォルダ' });
-          }
-          jobRecord.folderId = state.folders[0].id;
-        }
-
-        let pdfDoc = null;
-        const newlyAddedSlideIds = [];
         try {
           const arrayBuffer = await pdfBlob.arrayBuffer();
-          pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+          const pdfDoc = await loadingTask.promise;
           const totalPages = pdfDoc.numPages;
+
           jobRecord.totalPages = totalPages;
-
-          const existingPageNums = new Set(
-            state.slides
-              .filter((s) => s.importJobId === jobRecord.jobId && typeof s.pageNum === 'number')
-              .map((s) => s.pageNum)
-          );
-
-          let startPage = 1;
-          while (existingPageNums.has(startPage) && startPage <= totalPages) {
-            startPage++;
-          }
-
-          let savedCount = existingPageNums.size;
-          updatePdfImportProgressUI(true, savedCount, totalPages, jobRecord.fileName);
-
-          const db = await openAppDB();
-          await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_PDF_RESUME, 'readwrite');
-            tx.objectStore(STORE_PDF_RESUME).put({
-              ...jobRecord,
-              pdfBlob,
-              savedPages: savedCount
-            }, RESUME_RECORD_KEY);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-          });
+          const startPage = Math.max(1, (jobRecord.savedPages || 0) + 1);
+          const baseName = (jobRecord.fileName || 'document.pdf').replace(/\.pdf$/i, '');
 
           for (let pageNum = startPage; pageNum <= totalPages; pageNum++) {
-            if (existingPageNums.has(pageNum)) {
-              continue;
-            }
+            const pct = ((pageNum - 1) / totalPages) * 100;
+            updateImportProgressUI(
+              true,
+              `PDF変換・保存中 (${pageNum} / ${totalPages} ページ)...`,
+              jobRecord.fileName,
+              pct
+            );
 
             const page = await pdfDoc.getPage(pageNum);
-            const viewport = page.getViewport({ scale: 1.5 });
+            const viewport = page.getViewport({ scale: 2.0 });
             const canvas = document.createElement('canvas');
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
+            canvas.width = Math.floor(viewport.width);
+            canvas.height = Math.floor(viewport.height);
             const ctx = canvas.getContext('2d');
-            await page.render({ canvasContext: ctx, viewport }).promise;
 
-            const pageBlob = await canvasToBlob(canvas, 'image/jpeg', 0.86);
-            canvas.width = 0;
-            canvas.height = 0;
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            const pageBlob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.92));
 
             const slideId = `pdf-${jobRecord.jobId}-p${String(pageNum).padStart(4, '0')}`;
-            const slideMeta = {
-              id: slideId,
-              folderId: jobRecord.folderId,
-              title: `${jobRecord.fileName} (P.${pageNum})`,
-              sourceType: 'pdf',
-              importJobId: jobRecord.jobId,
-              pageNum
-            };
+            await putSlideImageBlob(slideId, pageBlob);
 
-            savedCount++;
-            const storablePage = await blobToStorableRecord(pageBlob);
-            memoryFallbackBlobs.set(slideId, pageBlob);
+            if (!state.slides.some((s) => s.id === slideId)) {
+              state.slides.push({
+                id: slideId,
+                folderId: jobRecord.folderId,
+                title: `${baseName}_P${String(pageNum).padStart(3, '0')}`,
+                sourceType: 'pdf',
+                importJobId: jobRecord.jobId,
+                pageNum
+              });
+            }
+            if (!state.checkedSlideIds.includes(slideId)) {
+              state.checkedSlideIds.push(slideId);
+            }
+            if (!state.activeSlideIds.includes(slideId)) {
+              state.activeSlideIds.push(slideId);
+            }
+
+            jobRecord.savedPages = pageNum;
+            const db = await openAppDB();
             await new Promise((resolve, reject) => {
-              const tx = db.transaction([STORE_SLIDE_IMAGES, STORE_PDF_RESUME], 'readwrite');
-              tx.objectStore(STORE_SLIDE_IMAGES).put(storablePage, slideId);
+              const tx = db.transaction(STORE_PDF_RESUME, 'readwrite');
               tx.objectStore(STORE_PDF_RESUME).put({
                 ...jobRecord,
-                pdfBlob,
-                savedPages: savedCount
+                pdfBlob
               }, RESUME_RECORD_KEY);
               tx.oncomplete = () => resolve();
               tx.onerror = () => reject(tx.error);
             });
 
-            existingPageNums.add(pageNum);
-            state.slides.push(slideMeta);
-            newlyAddedSlideIds.push(slideId);
-
-            await persistMetadataAndSettings(true);
-            updatePdfImportProgressUI(true, savedCount, totalPages, jobRecord.fileName);
-            await new Promise((r) => setTimeout(r, 15));
+            if (pageNum % 5 === 0 || pageNum === totalPages) {
+              await persistMetadataAndSettings(true);
+              renderSlides();
+            }
           }
 
-          await clearResumePdfRecord();
-          updatePdfImportProgressUI(false, totalPages, totalPages);
-
-          if (newlyAddedSlideIds.length > 0) {
-            newlyAddedSlideIds.forEach((id) => {
-              if (!state.checkedSlideIds.includes(id)) state.checkedSlideIds.push(id);
-              if (!state.activeSlideIds.includes(id)) state.activeSlideIds.push(id);
-            });
-            await persistMetadataAndSettings(true);
-          }
-
+          await clearPendingPdfResumeJob();
+          await persistMetadataAndSettings(false);
+          updateImportProgressUI(false);
           renderSlides();
-          renderFolderTabs();
-          if (!el.settingsModal.classList.contains('hidden')) {
-            renderSlideManageList();
-          }
-          updateStorageSummary();
-          el.storageSavedState.textContent = `自動保存完了（${new Date().toLocaleString('ja-JP')}）`;
-          showMessage(`取り込み完了: 「${jobRecord.fileName}」（全${totalPages}ページ）を保存し、スライド表示に追加しました。`, 'success');
+          renderSlideManageList();
+          showMessage(`PDF「${jobRecord.fileName}」（全${totalPages}ページ）の取り込みが完了しました。`, 'success');
         } catch (err) {
-          console.error('PDF取り込みエラー:', err);
-          showMessage(`PDF取り込み中に中断しました（${err.message}）。保存済みのページは保持されており、再読み込み後に続きから再開できます。`, 'error');
+          updateImportProgressUI(false);
+          await checkPendingPdfResumeJob();
+          throw err;
         } finally {
-          if (pdfDoc && typeof pdfDoc.destroy === 'function') {
-            try { await pdfDoc.destroy(); } catch (_) {}
-          }
           state.isImportingPdf = false;
         }
       }
 
-      el.resumeImportBtn.addEventListener('click', async () => {
-        try {
-          const db = await openAppDB();
-          const jobRecord = await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_PDF_RESUME, 'readonly');
-            const req = tx.objectStore(STORE_PDF_RESUME).get(RESUME_RECORD_KEY);
-            req.onsuccess = () => resolve(req.result || null);
-            req.onerror = () => reject(req.error);
-          });
-          if (!jobRecord || !jobRecord.pdfBlob) {
-            showMessage('再開用のPDFデータが見つかりませんでした。', 'error');
-            await clearResumePdfRecord();
-            return;
+      if (el.resumeImportBtn) {
+        el.resumeImportBtn.addEventListener('click', async () => {
+          if (!state.pendingResumeJob || !state.pendingResumeJob.pdfBlob) return;
+          try {
+            await executePdfImportJob(state.pendingResumeJob, state.pendingResumeJob.pdfBlob);
+          } catch (err) {
+            showMessage(`PDF取り込み再開中にエラーが発生しました: ${err.message}`, 'error');
           }
-          await executePdfImportJob(jobRecord, jobRecord.pdfBlob);
-        } catch (err) {
-          showMessage(`再開処理の開始に失敗しました: ${err.message}`, 'error');
-        }
-      });
-
-      el.discardResumeImportBtn.addEventListener('click', async () => {
-        await clearResumePdfRecord();
-        showMessage('未完了のPDF取り込みデータを破棄しました（保存済みのページは残っています）。', 'info');
-      });
-
-      // -------------------------------------------------------------------
-      // スライドショー表示レンダリング（表示に必要なページだけIndexedDBからObjectURL化）
-      // -------------------------------------------------------------------
-      async function renderSlides() {
-        const currentGen = ++renderGeneration;
-        const activeSlides = getActiveSlides();
-        const total = activeSlides.length;
-
-        if (state.slides.length === 0) {
-          el.slidesContainer.innerHTML = '';
-          el.slidesContainer.classList.add('hidden');
-          el.unselectedSlidesState.classList.add('hidden');
-          el.emptySlidesState.classList.remove('hidden');
-          el.slidePageIndicator.textContent = '0 / 0 ページ';
-          el.slideTitleIndicator.textContent = '不足項目: スライドデータ未導入';
-          return;
-        }
-
-        if (total === 0) {
-          el.slidesContainer.innerHTML = '';
-          el.slidesContainer.classList.add('hidden');
-          el.emptySlidesState.classList.add('hidden');
-          el.unselectedSlidesState.classList.remove('hidden');
-          renderQuickFolderButtons();
-          el.slidePageIndicator.textContent = `未選択（保存済み: ${state.slides.length}枚）`;
-          el.slideTitleIndicator.textContent = '表示するフォルダまたは画像を選択してください';
-          return;
-        }
-
-        el.slidesContainer.classList.remove('hidden');
-        el.unselectedSlidesState.classList.add('hidden');
-        el.emptySlidesState.classList.add('hidden');
-
-        if (state.currentIndex < 0) state.currentIndex = 0;
-        if (state.currentIndex >= total) state.currentIndex = total - 1;
-
-        const isFull = state.autoPlay;
-
-        if (state.viewMode === 'single') {
-          const slide = activeSlides[state.currentIndex];
-          const displayUrl = await getSlideDisplayUrl(slide.id);
-          if (currentGen !== renderGeneration) return;
-
-          el.slidesContainer.innerHTML = '';
-          const heightClass = isFull ? 'max-h-[96vh]' : 'max-h-[62vh] sm:max-h-[68vh]';
-          const img = createSlideImageElement(slide, displayUrl, `${heightClass} max-w-full object-contain rounded-xl shadow-lg slide-animate`);
-          el.slidesContainer.appendChild(img);
-
-          el.slidePageIndicator.textContent = `${state.currentIndex + 1} / ${total} ページ（1枚表示）`;
-          el.slideTitleIndicator.textContent = slide.title;
-          if (el.fullscreenPageBadge) {
-            el.fullscreenPageBadge.textContent = `${state.currentIndex + 1} / ${total}`;
-          }
-        } else {
-          const firstSlide = activeSlides[state.currentIndex];
-          const secondSlide = (state.currentIndex + 1 < total) ? activeSlides[state.currentIndex + 1] : null;
-
-          const pair = secondSlide ? [firstSlide, secondSlide] : [firstSlide];
-          const orderedPair = (state.spreadDirection === 'rtl' && pair.length === 2)
-            ? [pair[1], pair[0]]
-            : pair;
-
-          const displayUrls = await Promise.all(orderedPair.map((s) => getSlideDisplayUrl(s.id)));
-          if (currentGen !== renderGeneration) return;
-
-          el.slidesContainer.innerHTML = '';
-          const heightClass = isFull ? 'max-h-[96vh]' : 'max-h-[60vh] sm:max-h-[68vh]';
-
-          orderedPair.forEach((s, pairIdx) => {
-            const wrapper = document.createElement('div');
-            const imgUrl = displayUrls[pairIdx];
-            if (orderedPair.length === 2) {
-              const alignClass = pairIdx === 0 ? 'justify-end' : 'justify-start';
-              const cornerClass = pairIdx === 0 ? 'rounded-l-lg rounded-r-none' : 'rounded-r-lg rounded-l-none';
-              wrapper.className = `max-w-[50%] h-full flex items-center ${alignClass} min-w-0`;
-              const img = createSlideImageElement(s, imgUrl, `${heightClass} max-w-full object-contain ${cornerClass} shadow-lg slide-animate`);
-              wrapper.appendChild(img);
-            } else {
-              wrapper.className = 'max-w-full h-full flex items-center justify-center min-w-0';
-              const img = createSlideImageElement(s, imgUrl, `${heightClass} max-w-full object-contain rounded-lg shadow-lg slide-animate`);
-              wrapper.appendChild(img);
-            }
-            el.slidesContainer.appendChild(wrapper);
-          });
-
-          const endPage = secondSlide ? state.currentIndex + 2 : state.currentIndex + 1;
-          const dirText = state.spreadDirection === 'rtl' ? '右→左' : '左→右';
-          el.slidePageIndicator.textContent = `${state.currentIndex + 1}–${endPage} / ${total} ページ（見開き・${dirText}）`;
-          el.slideTitleIndicator.textContent = secondSlide
-            ? `${firstSlide.title} / ${secondSlide.title}`
-            : firstSlide.title;
-          if (el.fullscreenPageBadge) {
-            el.fullscreenPageBadge.textContent = `${state.currentIndex + 1}–${endPage} / ${total}`;
-          }
-        }
-      }
-
-      function renderQuickFolderButtons() {
-        if (!el.quickFolderSelectButtons) return;
-        el.quickFolderSelectButtons.innerHTML = '';
-
-        state.folders.forEach((folder) => {
-          const folderSlides = state.slides.filter((s) => s.folderId === folder.id);
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-100 transition flex items-center gap-1.5';
-          btn.innerHTML = `<span>📁</span><span>${escapeHtml(folder.name)}</span><span class="text-[11px] text-indigo-300">(${folderSlides.length}枚)</span>`;
-          btn.addEventListener('click', async () => {
-            if (folderSlides.length === 0) {
-              showMessage(`「${folder.name}」にはまだ画像・PDFがありません。設定から追加してください。`, 'info');
-              return;
-            }
-            const ids = folderSlides.map((s) => s.id);
-            state.checkedSlideIds = [...ids];
-            state.activeSlideIds = [...ids];
-            state.currentIndex = 0;
-            await persistMetadataAndSettings(true);
-            renderSlides();
-            showMessage(`「${folder.name}」（${ids.length}枚）を選択して表示しました。`, 'success');
-          });
-          el.quickFolderSelectButtons.appendChild(btn);
         });
       }
 
-      function createSlideImageElement(slide, displayUrl, className) {
-        const img = document.createElement('img');
-        img.src = displayUrl || 'https://placehold.co/600x800/1e293b/94a3b8?text=Image+Not+Found';
-        img.alt = slide.title;
-        img.className = className;
-        img.onerror = function () {
-          this.onerror = null;
-          this.src = 'https://placehold.co/600x800/1e293b/94a3b8?text=Image+Load+Error';
-        };
-        return img;
-      }
-
-      function stepSlide(direction) {
-        const activeSlides = getActiveSlides();
-        const total = activeSlides.length;
-        if (total === 0) {
-          showMessage('表示するスライドが選択されていません。「データ選択」からフォルダまたは画像を選択してください。', 'error');
-          return;
-        }
-        const step = state.viewMode === 'spread' ? 2 : 1;
-        let nextIdx = state.currentIndex + direction * step;
-
-        if (nextIdx >= total) {
-          nextIdx = 0;
-        } else if (nextIdx < 0) {
-          nextIdx = state.viewMode === 'spread'
-            ? Math.max(0, total - (total % 2 === 0 ? 2 : 1))
-            : total - 1;
-        }
-
-        state.currentIndex = nextIdx;
-        state.autoElapsedMs = 0;
-        updateProgressBar();
-        renderSlides();
+      if (el.discardResumeImportBtn) {
+        el.discardResumeImportBtn.addEventListener('click', async () => {
+          await clearPendingPdfResumeJob();
+          showMessage('未完了のPDF取り込みデータを破棄しました。', 'info');
+        });
       }
 
       // -------------------------------------------------------------------
-      // スライド自動送り制御（秒数制御 ＋ 全画面表示の自動切替）
+      // 音楽再生エンジン（IndexedDB Blob ＋ フェードイン/アウト ＋ 全曲一巡シャッフル ＋ おやすみタイマー）
       // -------------------------------------------------------------------
-      function applyFullscreenForAutoPlay(enable) {
-        if (enable) {
-          el.settingsModal.classList.add('hidden');
-          document.body.classList.add('is-fullscreen-mode');
-          el.fullscreenOverlayControls.classList.remove('hidden');
-          el.fullscreenProgressWrapper.classList.remove('hidden');
+      function animateAudioVolume(fromVol, toVol, durationMs = 550) {
+        cancelAudioFadeAnimation();
+        const clampedFrom = Math.max(0, Math.min(1, fromVol));
+        const clampedTo = Math.max(0, Math.min(1, toVol));
 
-          const docEl = document.documentElement;
-          if (!document.fullscreenElement && docEl.requestFullscreen) {
-            docEl.requestFullscreen()
-              .then(() => {
-                state.hasEnteredNativeFullscreen = true;
-              })
-              .catch(() => {
-                state.hasEnteredNativeFullscreen = false;
-              });
+        if (!state.audioFadeEnabled || durationMs <= 0 || Math.abs(clampedTo - clampedFrom) < 0.005) {
+          htmlAudio.volume = clampedTo;
+          if (masterGainNode && audioCtx) {
+            masterGainNode.gain.setValueAtTime(clampedTo, audioCtx.currentTime);
           }
-        } else {
-          document.body.classList.remove('is-fullscreen-mode');
-          el.fullscreenOverlayControls.classList.add('hidden');
-          el.fullscreenProgressWrapper.classList.add('hidden');
-          state.hasEnteredNativeFullscreen = false;
-
-          if (document.fullscreenElement && document.exitFullscreen) {
-            document.exitFullscreen().catch(() => {});
-          }
-        }
-      }
-
-      function syncAutoPlayTimer() {
-        if (autoPlayTimerId) {
-          clearInterval(autoPlayTimerId);
-          autoPlayTimerId = null;
-        }
-        state.autoElapsedMs = 0;
-
-        const activeSlides = getActiveSlides();
-        if (state.autoPlay && activeSlides.length === 0) {
-          state.autoPlay = false;
-          showMessage('表示するスライドが未選択のため、自動再生を開始できません。先にスライドを選択してください。', 'error');
+          return Promise.resolve();
         }
 
-        el.autoPlayCheckbox.checked = state.autoPlay;
-        if (state.autoPlay) {
-          el.quickAutoPlayDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-          el.quickAutoPlayLabel.textContent = `自動ON (${state.intervalSeconds}秒)`;
-        } else {
-          el.quickAutoPlayDot.className = 'w-2 h-2 rounded-full bg-slate-500';
-          el.quickAutoPlayLabel.textContent = '自動OFF';
-        }
-
-        applyFullscreenForAutoPlay(state.autoPlay);
-        updateProgressBar();
-        renderSlides();
-
-        if (state.autoPlay && activeSlides.length > 0) {
-          const tickMs = 100;
-          autoPlayTimerId = setInterval(() => {
-            state.autoElapsedMs += tickMs;
-            const targetMs = Math.max(1, state.intervalSeconds) * 1000;
-            updateProgressBar();
-            if (state.autoElapsedMs >= targetMs) {
-              stepSlide(1);
+        return new Promise((resolve) => {
+          const startTime = performance.now();
+          const step = (now) => {
+            const elapsed = now - startTime;
+            const t = Math.min(1, elapsed / durationMs);
+            // イージングで滑らかに音量変化
+            const eased = t * (2 - t);
+            const current = clampedFrom + (clampedTo - clampedFrom) * eased;
+            htmlAudio.volume = Math.max(0, Math.min(1, current));
+            if (masterGainNode && audioCtx) {
+              masterGainNode.gain.setValueAtTime(Math.max(0.0001, current), audioCtx.currentTime);
             }
-          }, tickMs);
-        }
+            if (t < 1) {
+              audioFadeRafId = requestAnimationFrame(step);
+            } else {
+              audioFadeRafId = null;
+              resolve();
+            }
+          };
+          audioFadeRafId = requestAnimationFrame(step);
+        });
       }
 
-      function updateProgressBar() {
-        const activeSlides = getActiveSlides();
-        if (!state.autoPlay || activeSlides.length === 0) {
-          el.autoProgressBar.style.width = '0%';
-          if (el.fullscreenProgressBar) {
-            el.fullscreenProgressBar.style.width = '0%';
-          }
+      function setSleepTimer(minutes) {
+        if (sleepTimerIntervalId) {
+          clearInterval(sleepTimerIntervalId);
+          sleepTimerIntervalId = null;
+        }
+        if (!minutes || minutes <= 0) {
+          state.sleepTimerEndTime = 0;
+          updateSleepTimerUI();
           return;
         }
-        const targetMs = Math.max(1, state.intervalSeconds) * 1000;
-        const pct = Math.min(100, (state.autoElapsedMs / targetMs) * 100);
-        el.autoProgressBar.style.width = `${pct}%`;
-        if (el.fullscreenProgressBar) {
-          el.fullscreenProgressBar.style.width = `${pct}%`;
+        state.sleepTimerEndTime = Date.now() + minutes * 60 * 1000;
+        updateSleepTimerUI();
+
+        sleepTimerIntervalId = setInterval(async () => {
+          const remainingMs = state.sleepTimerEndTime - Date.now();
+          if (remainingMs <= 0) {
+            clearInterval(sleepTimerIntervalId);
+            sleepTimerIntervalId = null;
+            state.sleepTimerEndTime = 0;
+            updateSleepTimerUI();
+
+            // ゆっくりフェードアウトしてから音楽・スライド自動送りを停止
+            if (state.isMusicPlaying) {
+              await pauseCurrentTrack(true, 1800);
+            }
+            if (state.autoPlay) {
+              state.autoPlay = false;
+              syncAutoPlayTimer();
+            }
+            showMessage('💤 おやすみタイマーの設定時間になったため、音楽とスライド自動送りを停止しました。', 'info');
+          } else {
+            updateSleepTimerUI();
+          }
+        }, 1000);
+
+        showMessage(`💤 おやすみタイマーを ${minutes} 分後にセットしました。`, 'success');
+      }
+
+      function updateSleepTimerUI() {
+        const remainingMs = state.sleepTimerEndTime > 0 ? Math.max(0, state.sleepTimerEndTime - Date.now()) : 0;
+        if (remainingMs <= 0) {
+          if (el.sleepTimerFooterBadge) el.sleepTimerFooterBadge.classList.add('hidden');
+          if (el.sleepTimerSettingsStatus) el.sleepTimerSettingsStatus.textContent = 'タイマー未設定';
+          if (el.cancelSleepTimerBtn) el.cancelSleepTimerBtn.classList.add('hidden');
+          return;
+        }
+        const totalSec = Math.ceil(remainingMs / 1000);
+        const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const secs = String(totalSec % 60).padStart(2, '0');
+        const label = `${mins}:${secs}`;
+
+        if (el.sleepTimerFooterBadge) {
+          el.sleepTimerFooterBadge.textContent = `💤 残り ${label}`;
+          el.sleepTimerFooterBadge.classList.remove('hidden');
+        }
+        if (el.sleepTimerSettingsStatus) {
+          el.sleepTimerSettingsStatus.textContent = `作動中（停止まで残り ${label}）`;
+        }
+        if (el.cancelSleepTimerBtn) {
+          el.cancelSleepTimerBtn.classList.remove('hidden');
         }
       }
 
-      // -------------------------------------------------------------------
-      // 音楽再生エンジン（IndexedDB Blob ＋ URL.createObjectURL 方式・大容量安定版）
-      // -------------------------------------------------------------------
       function ensureAudioContext() {
         if (!audioCtx) {
           const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -2019,6 +2065,14 @@
         stopSynthLoop();
         ensureAudioContext();
         synthStep = 0;
+
+        const targetVol = state.isMuted ? 0 : state.volume;
+        if (state.audioFadeEnabled && targetVol > 0) {
+          masterGainNode.gain.setValueAtTime(0.001, audioCtx.currentTime);
+          animateAudioVolume(0.001, targetVol, 600);
+        } else {
+          masterGainNode.gain.setValueAtTime(targetVol, audioCtx.currentTime);
+        }
 
         const scales = [
           [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 392.00, 329.63],
@@ -2067,6 +2121,12 @@
           state.currentTrackIndex = 0;
         }
 
+        // 再生中からの切り替え時は短くフェードアウト
+        if (state.isMusicPlaying && state.audioFadeEnabled && !state.isMuted && state.volume > 0.02) {
+          await animateAudioVolume(htmlAudio.volume || state.volume, 0, 220);
+          if (playGen !== musicPlayGeneration) return;
+        }
+
         const track = state.playlist[state.currentTrackIndex];
         state.isMusicPlaying = true;
 
@@ -2108,11 +2168,17 @@
           const objectUrl = URL.createObjectURL(blob);
           currentAudioObjectUrl = objectUrl;
 
+          const targetVol = state.isMuted ? 0 : state.volume;
           htmlAudio.src = objectUrl;
-          htmlAudio.volume = state.isMuted ? 0 : state.volume;
+          htmlAudio.volume = (state.audioFadeEnabled && targetVol > 0) ? 0 : targetVol;
           htmlAudio.load();
 
           await htmlAudio.play();
+          if (playGen !== musicPlayGeneration) return;
+
+          if (state.audioFadeEnabled && targetVol > 0) {
+            animateAudioVolume(0, targetVol, 600);
+          }
         } catch (err) {
           if (playGen !== musicPlayGeneration) return;
           resetHtmlAudioElement();
@@ -2122,11 +2188,22 @@
         }
       }
 
-      function pauseCurrentTrack() {
-        musicPlayGeneration++;
+      async function pauseCurrentTrack(withFade = true, fadeMs = 450) {
+        const stopGen = ++musicPlayGeneration;
+        if (withFade && state.isMusicPlaying && state.audioFadeEnabled && !state.isMuted && state.volume > 0.02) {
+          const currentVol = masterGainNode && audioCtx ? masterGainNode.gain.value : htmlAudio.volume;
+          await animateAudioVolume(currentVol, 0, fadeMs);
+          if (stopGen !== musicPlayGeneration) return;
+        }
+
         state.isMusicPlaying = false;
         stopSynthLoop();
         htmlAudio.pause();
+        const restoredVol = state.isMuted ? 0 : state.volume;
+        htmlAudio.volume = restoredVol;
+        if (masterGainNode && audioCtx) {
+          masterGainNode.gain.setValueAtTime(restoredVol, audioCtx.currentTime);
+        }
         if ('mediaSession' in navigator) {
           navigator.mediaSession.playbackState = 'paused';
         }
@@ -2138,10 +2215,23 @@
         if (count === 0) return;
 
         if (state.isShuffle && count > 1) {
-          const candidates = state.playlist
-            .map((_, idx) => idx)
-            .filter((idx) => idx !== state.currentTrackIndex);
-          const randomIndex = candidates[Math.floor(Math.random() * candidates.length)];
+          // 全曲一巡シャッフル：まだ再生履歴に入っていない曲から優先選曲
+          const playedSet = new Set(state.playedHistory);
+          let unplayedIndices = state.playlist
+            .map((t, idx) => ({ id: t.id, idx }))
+            .filter((item) => item.idx !== state.currentTrackIndex && !playedSet.has(item.id))
+            .map((item) => item.idx);
+
+          // 全曲一巡した場合は履歴をリセットして直前の曲以外から再スタート
+          if (unplayedIndices.length === 0) {
+            const currentTrackId = state.playlist[state.currentTrackIndex]?.id;
+            state.playedHistory = currentTrackId ? [currentTrackId] : [];
+            unplayedIndices = state.playlist
+              .map((_, idx) => idx)
+              .filter((idx) => idx !== state.currentTrackIndex);
+          }
+
+          const randomIndex = unplayedIndices[Math.floor(Math.random() * unplayedIndices.length)];
           state.currentTrackIndex = randomIndex;
         } else {
           state.currentTrackIndex = (state.currentTrackIndex + 1) % count;
@@ -2200,6 +2290,7 @@
       }
 
       function updateVolume(newVol) {
+        cancelAudioFadeAnimation();
         state.volume = Math.max(0, Math.min(1, newVol));
         const effectiveVol = state.isMuted ? 0 : state.volume;
         htmlAudio.volume = effectiveVol;
@@ -2215,7 +2306,7 @@
       function updateMusicUI() {
         const track = state.playlist[state.currentTrackIndex];
         el.currentTrackTitle.textContent = track ? track.title : '曲が選択されていません';
-        el.currentTrackSub.textContent = `${state.isShuffle ? 'ランダム再生ON' : 'プレイリスト順'} • バックグラウンド対応`;
+        el.currentTrackSub.textContent = `${state.isShuffle ? '一巡シャッフルON' : 'プレイリスト順'} • バックグラウンド対応`;
 
         el.playPauseMusicBtn.textContent = state.isMusicPlaying ? '⏸' : '▶';
         el.musicPlayingBadge.className = state.isMusicPlaying
@@ -2223,7 +2314,10 @@
           : 'inline-block w-2 h-2 rounded-full bg-slate-500 shrink-0';
 
         el.shuffleCheckbox.checked = state.isShuffle;
-        el.quickShuffleLabel.textContent = state.isShuffle ? 'ランダム' : '通常';
+        if (el.audioFadeCheckbox) {
+          el.audioFadeCheckbox.checked = state.audioFadeEnabled;
+        }
+        el.quickShuffleLabel.textContent = state.isShuffle ? '一巡ランダム' : '通常';
         el.quickShuffleBtn.className = state.isShuffle
           ? 'px-2.5 py-2 rounded-lg bg-emerald-900/70 border border-emerald-500 text-emerald-200 text-xs shrink-0 transition'
           : 'px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs shrink-0 transition';
@@ -2870,6 +2964,7 @@
           state.autoPlay = Boolean(settingsObj.autoPlay);
           state.intervalSeconds = Number(settingsObj.intervalSeconds) || 5;
           state.isShuffle = Boolean(settingsObj.isShuffle);
+          state.audioFadeEnabled = settingsObj.audioFadeEnabled !== undefined ? Boolean(settingsObj.audioFadeEnabled) : true;
           state.volume = typeof settingsObj.volume === 'number' ? settingsObj.volume : 0.7;
 
           if (Array.isArray(savedFolders) && savedFolders.length > 0) {
@@ -3824,8 +3919,57 @@
       el.prevSlideBtn.addEventListener('click', () => stepSlide(-1));
       el.nextSlideBtn.addEventListener('click', () => stepSlide(1));
 
+      // シークスライダー操作
+      if (el.slideSeekSlider) {
+        el.slideSeekSlider.addEventListener('input', (e) => {
+          jumpToSlidePage(Number(e.target.value));
+        });
+      }
+
+      // ページ番号直接ジャンプUI操作
+      if (el.slidePageIndicatorBtn) {
+        el.slidePageIndicatorBtn.addEventListener('click', () => {
+          const activeSlides = getActiveSlides();
+          if (activeSlides.length === 0) return;
+          el.slidePageIndicatorBtn.classList.add('hidden');
+          el.directPageJumpBox.classList.remove('hidden');
+          el.directPageJumpInput.max = String(activeSlides.length);
+          el.directPageJumpInput.value = String(state.currentIndex + 1);
+          el.directPageJumpInput.focus();
+          el.directPageJumpInput.select();
+        });
+      }
+
+      function closeDirectPageJumpBox() {
+        if (!el.directPageJumpBox || !el.slidePageIndicatorBtn) return;
+        el.directPageJumpBox.classList.add('hidden');
+        el.slidePageIndicatorBtn.classList.remove('hidden');
+      }
+
+      if (el.confirmPageJumpBtn) {
+        el.confirmPageJumpBtn.addEventListener('click', () => {
+          jumpToSlidePage(Number(el.directPageJumpInput.value));
+          closeDirectPageJumpBox();
+        });
+      }
+      if (el.cancelPageJumpBtn) {
+        el.cancelPageJumpBtn.addEventListener('click', closeDirectPageJumpBox);
+      }
+      if (el.directPageJumpInput) {
+        el.directPageJumpInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            jumpToSlidePage(Number(el.directPageJumpInput.value));
+            closeDirectPageJumpBox();
+          } else if (e.key === 'Escape') {
+            closeDirectPageJumpBox();
+          }
+        });
+      }
+
       document.addEventListener('keydown', (e) => {
         if (!el.settingsModal.classList.contains('hidden')) return;
+        if (document.activeElement === el.directPageJumpInput) return;
         if (e.key === 'ArrowRight') stepSlide(1);
         if (e.key === 'ArrowLeft') stepSlide(-1);
       });
@@ -3864,6 +4008,28 @@
         await persistMetadataAndSettings(true);
       });
 
+      if (el.audioFadeCheckbox) {
+        el.audioFadeCheckbox.addEventListener('change', async (e) => {
+          state.audioFadeEnabled = e.target.checked;
+          await persistMetadataAndSettings(true);
+          showMessage(state.audioFadeEnabled ? '音楽の滑らかフェードを有効にしました。' : '音楽のフェードをOFFにしました。', 'info');
+        });
+      }
+
+      el.sleepTimerPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mins = Number(btn.getAttribute('data-sleep-min'));
+          setSleepTimer(mins);
+        });
+      });
+
+      if (el.cancelSleepTimerBtn) {
+        el.cancelSleepTimerBtn.addEventListener('click', () => {
+          setSleepTimer(0);
+          showMessage('おやすみタイマーを解除しました。', 'info');
+        });
+      }
+
       el.volumeSlider.addEventListener('input', (e) => {
         state.isMuted = false;
         updateVolume(Number(e.target.value) / 100);
@@ -3871,12 +4037,14 @@
       el.volumeSlider.addEventListener('change', () => {
         persistMetadataAndSettings(true);
       });
-      el.muteBtn.addEventListener('click', () => {
+      el.muteBtn.addEventListener('click', async () => {
         state.isMuted = !state.isMuted;
         updateVolume(state.volume);
+        await persistMetadataAndSettings(true);
       });
 
       el.openSettingsBtn.addEventListener('click', () => {
+        state.checkedSlideIds = [...state.activeSlideIds];
         renderSlideManageList();
         renderPlaylistManageList();
         updateStorageSummary();
