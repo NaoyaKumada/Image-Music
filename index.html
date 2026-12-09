@@ -801,6 +801,9 @@
       // メモリ上限付きLRU風 ObjectURL キャッシュ
       const MAX_IMAGE_CACHE_SIZE = 10;
       const slideObjectUrlCache = new Map(); // slideId -> objectUrl
+      // iOSファイル直開き等でIndexedDBが使えない場合のメモリ内バイナリ保持フォールバック
+      const memoryFallbackBlobs = new Map(); // slideId -> Blob
+      const memoryFallbackAudios = new Map(); // trackId -> Blob
 
       function setCachedSlideObjectUrl(slideId, objectUrl) {
         if (!slideId || !objectUrl) return;
@@ -1010,7 +1013,223 @@
       };
 
       // -------------------------------------------------------------------
-      // ユーティリティ：Blob ⇔ DataURL 変換・画像正規化ヘルパー
+      // IndexedDB 基盤操作（iOS Safari完全対応：ArrayBuffer + mimeType 保存方式）
+      // -------------------------------------------------------------------
+      function openAppDB() {
+        return new Promise((resolve, reject) => {
+          try {
+            if (!window.indexedDB) {
+              reject(new Error('IndexedDBが利用できない環境です'));
+              return;
+            }
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(STORE_APP_DATA)) {
+                db.createObjectStore(STORE_APP_DATA);
+              }
+              if (!db.objectStoreNames.contains(STORE_SLIDE_IMAGES)) {
+                db.createObjectStore(STORE_SLIDE_IMAGES);
+              }
+              if (!db.objectStoreNames.contains(STORE_AUDIO_FILES)) {
+                db.createObjectStore(STORE_AUDIO_FILES);
+              }
+              if (!db.objectStoreNames.contains(STORE_PDF_RESUME)) {
+                db.createObjectStore(STORE_PDF_RESUME);
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error || new Error('IndexedDBのオープンに失敗しました'));
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      // iOS Safariでも確実にIndexedDBへ保存できるよう、Blobを { buffer, mimeType } 形式へ変換
+      async function blobToStorableRecord(blob) {
+        if (!blob) return null;
+        if (blob instanceof Blob) {
+          const buffer = await blob.arrayBuffer();
+          return {
+            __isBinaryRecord: true,
+            buffer,
+            mimeType: blob.type || 'application/octet-stream'
+          };
+        }
+        return blob;
+      }
+
+      // 保存レコード（{ buffer, mimeType } / Blob / DataURL）から表示用 Blob を復元
+      function storableRecordToBlob(record) {
+        if (!record) return null;
+        if (record instanceof Blob) {
+          return record;
+        }
+        if (record && record.__isBinaryRecord && record.buffer) {
+          return new Blob([record.buffer], { type: record.mimeType || 'image/jpeg' });
+        }
+        if (typeof record === 'string') {
+          return dataUrlToBlob(record);
+        }
+        return null;
+      }
+
+      // IndexedDB から特定のスライド1枚分の表示用 URL (ObjectURL) を取得
+      async function getSlideDisplayUrl(slideId) {
+        if (slideObjectUrlCache.has(slideId)) {
+          return slideObjectUrlCache.get(slideId);
+        }
+        // 1. メモリフォールバックに存在する場合は即座にURL化（iOS直開き対策）
+        if (memoryFallbackBlobs.has(slideId)) {
+          const fallbackUrl = URL.createObjectURL(memoryFallbackBlobs.get(slideId));
+          setCachedSlideObjectUrl(slideId, fallbackUrl);
+          return fallbackUrl;
+        }
+        try {
+          const db = await openAppDB();
+          const record = await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_SLIDE_IMAGES, 'readonly');
+            const req = tx.objectStore(STORE_SLIDE_IMAGES).get(slideId);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+          if (!record) return null;
+
+          const restoredBlob = storableRecordToBlob(record);
+          const url = restoredBlob
+            ? URL.createObjectURL(restoredBlob)
+            : (typeof record === 'string' ? record : null);
+
+          if (url) {
+            setCachedSlideObjectUrl(slideId, url);
+          }
+          return url;
+        } catch (err) {
+          console.error('画像読み出しエラー:', err);
+          return null;
+        }
+      }
+
+      // IndexedDB にスライド1枚分の画像（Blob）をiOS互換形式で保存する
+      async function putSlideImageBlob(slideId, blob) {
+        if (blob instanceof Blob) {
+          memoryFallbackBlobs.set(slideId, blob);
+        }
+        try {
+          const storable = await blobToStorableRecord(blob);
+          const db = await openAppDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
+            tx.objectStore(STORE_SLIDE_IMAGES).put(storable, slideId);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {
+          console.warn('IndexedDB画像保存フォールバック動作:', err);
+        }
+      }
+
+      // IndexedDB に複数枚のスライド画像（Blob）を一括トランザクションで高速保存する
+      async function putMultipleSlideImageBlobs(entries) {
+        if (!Array.isArray(entries) || entries.length === 0) return;
+        const storableEntries = [];
+        for (const { id, blob } of entries) {
+          if (blob instanceof Blob) {
+            memoryFallbackBlobs.set(id, blob);
+          }
+          const storable = await blobToStorableRecord(blob);
+          storableEntries.push({ id, storable });
+        }
+        try {
+          const db = await openAppDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
+            const store = tx.objectStore(STORE_SLIDE_IMAGES);
+            storableEntries.forEach(({ id, storable }) => {
+              store.put(storable, id);
+            });
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {
+          console.warn('IndexedDB一括保存フォールバック動作:', err);
+        }
+      }
+
+      // IndexedDB から不要になったスライド画像を削除する
+      async function deleteSlideImagesFromDB(slideIds) {
+        if (!Array.isArray(slideIds) || slideIds.length === 0) return;
+        slideIds.forEach((id) => {
+          memoryFallbackBlobs.delete(id);
+          removeCachedSlideObjectUrl(id);
+        });
+        try {
+          const db = await openAppDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
+            const store = tx.objectStore(STORE_SLIDE_IMAGES);
+            slideIds.forEach((id) => {
+              store.delete(id);
+            });
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) {}
+      }
+
+      // IndexedDB に音楽ファイル1曲分のバイナリ（Blob）をiOS互換形式で保存する
+      async function putAudioFileBlob(trackId, blob) {
+        if (blob instanceof Blob) {
+          memoryFallbackAudios.set(trackId, blob);
+        }
+        try {
+          const storable = await blobToStorableRecord(blob);
+          const db = await openAppDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_AUDIO_FILES, 'readwrite');
+            tx.objectStore(STORE_AUDIO_FILES).put(storable, trackId);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {
+          console.warn('IndexedDB音声保存フォールバック動作:', err);
+        }
+      }
+
+      // IndexedDB から音楽ファイル1曲分の Blob を読み出す
+      async function getAudioFileBlob(trackId) {
+        if (memoryFallbackAudios.has(trackId)) {
+          return memoryFallbackAudios.get(trackId);
+        }
+        const db = await openAppDB();
+        const record = await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_AUDIO_FILES, 'readonly');
+          const req = tx.objectStore(STORE_AUDIO_FILES).get(trackId);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        return storableRecordToBlob(record);
+      }
+
+      // IndexedDB から不要になった音楽ファイルを削除する
+      async function deleteAudioFilesFromDB(trackIds) {
+        if (!Array.isArray(trackIds) || trackIds.length === 0) return;
+        trackIds.forEach((id) => memoryFallbackAudios.delete(id));
+        try {
+          const db = await openAppDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_AUDIO_FILES, 'readwrite');
+            const store = tx.objectStore(STORE_AUDIO_FILES);
+            trackIds.forEach((id) => store.delete(id));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) {}
+      }
+
+      // -------------------------------------------------------------------
+      // ユーティリティ：Blob ⇔ DataURL 変換・画像検証（iOS Safari対応）
       // -------------------------------------------------------------------
       function dataUrlToBlob(dataUrl) {
         if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
@@ -1112,141 +1331,6 @@
         return `${(mb / 1024).toFixed(2)} GB`;
       }
 
-      // -------------------------------------------------------------------
-      // IndexedDB 基盤操作（画像・音声ともにバイナリ Blob で読み書き）
-      // -------------------------------------------------------------------
-      function openAppDB() {
-        return new Promise((resolve, reject) => {
-          const req = indexedDB.open(DB_NAME, DB_VERSION);
-          req.onupgradeneeded = (e) => {
-            const db = e.target.result;
-            if (!db.objectStoreNames.contains(STORE_APP_DATA)) {
-              db.createObjectStore(STORE_APP_DATA);
-            }
-            if (!db.objectStoreNames.contains(STORE_SLIDE_IMAGES)) {
-              db.createObjectStore(STORE_SLIDE_IMAGES);
-            }
-            if (!db.objectStoreNames.contains(STORE_AUDIO_FILES)) {
-              db.createObjectStore(STORE_AUDIO_FILES);
-            }
-            if (!db.objectStoreNames.contains(STORE_PDF_RESUME)) {
-              db.createObjectStore(STORE_PDF_RESUME);
-            }
-          };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => reject(req.error);
-        });
-      }
-
-      // IndexedDB から特定のスライド1枚分の表示用 URL (ObjectURL) を取得
-      async function getSlideDisplayUrl(slideId) {
-        if (slideObjectUrlCache.has(slideId)) {
-          return slideObjectUrlCache.get(slideId);
-        }
-        try {
-          const db = await openAppDB();
-          const record = await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_SLIDE_IMAGES, 'readonly');
-            const req = tx.objectStore(STORE_SLIDE_IMAGES).get(slideId);
-            req.onsuccess = () => resolve(req.result || null);
-            req.onerror = () => reject(req.error);
-          });
-          if (!record) return null;
-
-          let url = null;
-          if (record instanceof Blob) {
-            url = URL.createObjectURL(record);
-          } else if (typeof record === 'string') {
-            const convertedBlob = dataUrlToBlob(record);
-            url = convertedBlob ? URL.createObjectURL(convertedBlob) : record;
-          }
-          if (url) {
-            setCachedSlideObjectUrl(slideId, url);
-          }
-          return url;
-        } catch (err) {
-          console.error('画像読み出しエラー:', err);
-          return null;
-        }
-      }
-
-      // IndexedDB にスライド1枚分の画像（Blob）を保存する
-      async function putSlideImageBlob(slideId, blob) {
-        const db = await openAppDB();
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
-          tx.objectStore(STORE_SLIDE_IMAGES).put(blob, slideId);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
-      }
-
-      // IndexedDB に複数枚のスライド画像（Blob）を一括トランザクションで高速保存する
-      async function putMultipleSlideImageBlobs(entries) {
-        if (!Array.isArray(entries) || entries.length === 0) return;
-        const db = await openAppDB();
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
-          const store = tx.objectStore(STORE_SLIDE_IMAGES);
-          entries.forEach(({ id, blob }) => {
-            store.put(blob, id);
-          });
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
-      }
-
-      // IndexedDB から不要になったスライド画像を削除する
-      async function deleteSlideImagesFromDB(slideIds) {
-        if (!Array.isArray(slideIds) || slideIds.length === 0) return;
-        const db = await openAppDB();
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_SLIDE_IMAGES, 'readwrite');
-          const store = tx.objectStore(STORE_SLIDE_IMAGES);
-          slideIds.forEach((id) => {
-            store.delete(id);
-            removeCachedSlideObjectUrl(id);
-          });
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
-      }
-
-      // IndexedDB に音楽ファイル1曲分のバイナリ（Blob）を保存する
-      async function putAudioFileBlob(trackId, blob) {
-        const db = await openAppDB();
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_AUDIO_FILES, 'readwrite');
-          tx.objectStore(STORE_AUDIO_FILES).put(blob, trackId);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
-      }
-
-      // IndexedDB から音楽ファイル1曲分の Blob を読み出す
-      async function getAudioFileBlob(trackId) {
-        const db = await openAppDB();
-        return await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_AUDIO_FILES, 'readonly');
-          const req = tx.objectStore(STORE_AUDIO_FILES).get(trackId);
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => reject(req.error);
-        });
-      }
-
-      // IndexedDB から不要になった音楽ファイルを削除する
-      async function deleteAudioFilesFromDB(trackIds) {
-        if (!Array.isArray(trackIds) || trackIds.length === 0) return;
-        const db = await openAppDB();
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_AUDIO_FILES, 'readwrite');
-          const store = tx.objectStore(STORE_AUDIO_FILES);
-          trackIds.forEach((id) => store.delete(id));
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
-      }
-
       // メタデータ（フォルダ・スライド一覧・プレイリスト一覧・選択状態・設定）を確定保存する
       async function persistMetadataAndSettings(silentStatus = false) {
         const savedAt = new Date().toLocaleString('ja-JP');
@@ -1261,7 +1345,11 @@
           activeSlideIds: state.activeSlideIds,
           savedAt
         };
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsObj));
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsObj));
+        } catch (storageErr) {
+          console.warn('localStorage保存スキップ:', storageErr);
+        }
 
         const lightweightSlides = state.slides.map((s) => ({
           id: s.id,
@@ -1280,16 +1368,20 @@
           ...(p.mimeType ? { mimeType: p.mimeType } : {})
         }));
 
-        const db = await openAppDB();
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_APP_DATA, 'readwrite');
-          const store = tx.objectStore(STORE_APP_DATA);
-          store.put(state.folders, 'folders');
-          store.put(lightweightSlides, 'slides');
-          store.put(lightweightPlaylist, 'playlist');
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
+        try {
+          const db = await openAppDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_APP_DATA, 'readwrite');
+            const store = tx.objectStore(STORE_APP_DATA);
+            store.put(state.folders, 'folders');
+            store.put(lightweightSlides, 'slides');
+            store.put(lightweightPlaylist, 'playlist');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (dbErr) {
+          console.warn('IndexedDBメタデータ保存スキップ:', dbErr);
+        }
 
         if (!silentStatus && el.storageSavedState) {
           el.storageSavedState.textContent = `自動/手動保存済み（最終確定: ${savedAt}）`;
@@ -1553,9 +1645,11 @@
             };
 
             savedCount++;
+            const storablePage = await blobToStorableRecord(pageBlob);
+            memoryFallbackBlobs.set(slideId, pageBlob);
             await new Promise((resolve, reject) => {
               const tx = db.transaction([STORE_SLIDE_IMAGES, STORE_PDF_RESUME], 'readwrite');
-              tx.objectStore(STORE_SLIDE_IMAGES).put(pageBlob, slideId);
+              tx.objectStore(STORE_SLIDE_IMAGES).put(storablePage, slideId);
               tx.objectStore(STORE_PDF_RESUME).put({
                 ...jobRecord,
                 pdfBlob,
@@ -2801,6 +2895,8 @@
         try {
           localStorage.removeItem(SETTINGS_KEY);
           clearAllSlideObjectUrlCache();
+          memoryFallbackBlobs.clear();
+          memoryFallbackAudios.clear();
           pauseCurrentTrack();
           resetHtmlAudioElement();
 
@@ -2932,14 +3028,18 @@
 
           for (let i = 0; i < targetSlides.length; i++) {
             const s = targetSlides[i];
-            const imgRecord = await new Promise((resolve, reject) => {
-              const tx = db.transaction(STORE_SLIDE_IMAGES, 'readonly');
-              const req = tx.objectStore(STORE_SLIDE_IMAGES).get(s.id);
-              req.onsuccess = () => resolve(req.result || null);
-              req.onerror = () => reject(req.error);
-            });
+            let imgBlob = memoryFallbackBlobs.get(s.id) || null;
+            if (!imgBlob) {
+              const imgRecord = await new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_SLIDE_IMAGES, 'readonly');
+                const req = tx.objectStore(STORE_SLIDE_IMAGES).get(s.id);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => reject(req.error);
+              });
+              imgBlob = storableRecordToBlob(imgRecord);
+            }
 
-            const dataUrl = await blobToDataUrl(imgRecord);
+            const dataUrl = await blobToDataUrl(imgBlob);
             const slideEntry = {
               id: s.id,
               folderId: s.folderId,
@@ -2964,13 +3064,17 @@
             const p = targetPlaylist[i];
             let audioDataUrl = '';
             if (p.type === 'file') {
-              const audioRecord = await new Promise((resolve, reject) => {
-                const tx = db.transaction(STORE_AUDIO_FILES, 'readonly');
-                const req = tx.objectStore(STORE_AUDIO_FILES).get(p.id);
-                req.onsuccess = () => resolve(req.result || null);
-                req.onerror = () => reject(req.error);
-              });
-              audioDataUrl = await blobToDataUrl(audioRecord);
+              let audioBlob = memoryFallbackAudios.get(p.id) || null;
+              if (!audioBlob) {
+                const audioRecord = await new Promise((resolve, reject) => {
+                  const tx = db.transaction(STORE_AUDIO_FILES, 'readonly');
+                  const req = tx.objectStore(STORE_AUDIO_FILES).get(p.id);
+                  req.onsuccess = () => resolve(req.result || null);
+                  req.onerror = () => reject(req.error);
+                });
+                audioBlob = storableRecordToBlob(audioRecord);
+              }
+              audioDataUrl = await blobToDataUrl(audioBlob);
             }
 
             const trackEntry = {
@@ -3617,8 +3721,12 @@
 
         const hasLoaded = await loadAppDataFromBrowser(true);
 
-        if (!hasLoaded) {
+        if (!hasLoaded || state.slides.length === 0) {
           state.slides = await generateAndStoreSampleSlides();
+          // 初回起動時はサンプル画像を最初からスライドに表示する
+          const initialSampleIds = state.slides.map((s) => s.id);
+          state.checkedSlideIds = [...initialSampleIds];
+          state.activeSlideIds = [...initialSampleIds];
         }
 
         await checkPendingPdfResumeJob();
